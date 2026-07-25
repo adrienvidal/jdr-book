@@ -358,7 +358,11 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-10 sm:px-6">
+        // Le hero garde sa hauteur, son cadrage et ses bandes floutées. Seule sa
+    // MESURE HORIZONTALE suit celle de la fiche : sans ça, « Accueil » et le nom
+    // resteraient calés sur 896 px pendant que les colonnes en dessous iraient
+    // à 1152, et le décalage se verrait.
+    <main className="mx-auto min-h-screen max-w-4xl px-4 pb-10 sm:px-6 lg:max-w-6xl">
       {/* Hero plein écran (breakout) : portrait net + fond flouté, nom en surimpression */}
       <div className="relative left-1/2 right-1/2 -mx-[50vw] h-[26rem] w-screen overflow-hidden bg-ink sm:h-[30rem]">
         {/* Fond : même image, juste adoucie, pour remplir les bords (portrait vertical) */}
@@ -398,7 +402,7 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
             carte clair, pas pour une photo : mesuré sur le portrait, son libellé
             tombait à 2,2:1 de contraste, et le bouton chevauchait le visage. */}
         <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 to-transparent">
-          <div className="mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6">
+          <div className="mx-auto flex max-w-4xl items-center px-4 py-3 sm:px-6 lg:max-w-6xl">
             <Button
               asChild
               variant="ghost"
@@ -414,7 +418,7 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
 
         {/* Dégradé bas : nom en surimpression (façon Steam) + bouton photo */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent pt-20">
-          <div className="mx-auto flex max-w-4xl items-end justify-between gap-3 px-4 py-4 sm:px-6 sm:py-6">
+          <div className="mx-auto flex max-w-4xl items-end justify-between gap-3 px-4 py-4 sm:px-6 sm:py-6 lg:max-w-6xl">
             <div className="min-w-0 flex-1">
               <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-parch/70 sm:text-sm">
                 Cairn
@@ -443,11 +447,16 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
           et sur une hiérarchie qui commence à h2. */}
       <h1 className="sr-only">{character.name || "Personnage sans nom"}</h1>
 
-      <div className="mt-5 space-y-4 sm:mt-7 sm:space-y-5">
-        {/* La zone d'état est bornée en largeur : ces contrôles sont dimensionnés
-            pour le pouce, pas pour être étirés sur 896 px. Seul l'inventaire
-            profite vraiment de la largeur d'un écran. */}
-        <div className="space-y-4 sm:max-w-xl sm:space-y-5">
+      {/* Deux colonnes à partir de 1024 px : à gauche ce qu'on manipule en jouant
+          (stats, condition, inventaire), à droite ce qu'on lit ou qu'on écrit
+          entre deux scènes. En dessous du seuil, la grille se désactive et on
+          retombe exactement sur l'empilement du mobile, qui ne change pas. */}
+      <div className="mt-5 space-y-4 sm:mt-7 sm:space-y-5 lg:grid lg:grid-cols-[58fr_42fr] lg:items-start lg:gap-6 lg:space-y-0">
+        <div className="space-y-4 sm:space-y-5">
+        {/* La zone d'état est bornée en largeur tant qu'elle occupe toute la
+            page : ces contrôles sont dimensionnés pour le pouce, pas pour être
+            étirés. En deux colonnes, la colonne fait déjà la bonne mesure. */}
+        <div className="space-y-4 sm:max-w-xl sm:space-y-5 lg:max-w-none">
         {/* Les quatre boîtes de la fiche. Chacune ouvre sa modale d'ajustement ;
             PV se distingue, c'est la seule des quatre qui bouge à chaque échange. */}
         <div className="flex gap-1.5 sm:gap-2">
@@ -542,6 +551,9 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
           fatigue={fatigue}
           onFatigueChange={changeFatigue}
         />
+        </div>
+
+        <div className="space-y-4 sm:space-y-5">
 
         {/* Magie : une vue sur l'inventaire, pas une seconde liste. Un sort vit
             dans un grimoire, et un grimoire est un objet — il occupe sa ligne, et
@@ -611,10 +623,11 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
           ]}
           onSave={saveField}
         />
+        </div>
 
         {/* Supprimer, en bas et discret : on revient à la table cent fois pour une
             suppression. Il n'a rien à faire à côté d'« Accueil ». */}
-        <div className="flex justify-end border-t border-line/70 pt-4">
+        <div className="flex justify-end border-t border-line/70 pt-4 lg:col-span-2">
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="lg" className="text-muted-foreground hover:text-destructive">
