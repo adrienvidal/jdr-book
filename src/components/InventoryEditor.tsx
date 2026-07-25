@@ -1,5 +1,5 @@
 "use client";
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import type { Item } from "@prisma/client";
 import { addItem, deleteItem, updateItem } from "@/app/actions/characters";
 import {
@@ -12,10 +12,13 @@ import {
   usedSlots,
 } from "@/lib/inventory";
 import { NO_AUTOFILL } from "@/lib/no-autofill";
+import { useState } from "react";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,86 +94,173 @@ function DeleteItemButton({ item }: { item: Item }) {
 }
 
 /**
- * Une ligne d'objet : nom, puis le dé d'attaque (inventaire) ou une note libre
- * (petits objets), puis l'encombrement et le retrait.
+ * La modale d'édition d'un objet de l'inventaire.
  *
- * Un petit objet n'occupe aucune ligne et ne sert donc jamais à frapper : un dé
- * d'attaque n'y a pas de sens. Ce qu'on veut noter à côté d'un caillou magique,
- * c'est ce qu'il fait — d'où une note libre à la place du sélecteur.
+ * Les contrôles ont quitté la ligne : à 320 px ils lui laissaient 22 px, soit
+ * deux caractères. Ici chacun a la place qu'il lui faut, le dé devient une
+ * rangée de boutons plutôt qu'un select muet, et le retrait n'a plus à se
+ * disputer une croix de 40 px avec le nom.
  */
-function ItemLine({
+function ItemDialog({
   item,
+  ligne,
   save,
-  petty = false,
+  onClose,
 }: {
-  item: Item;
+  item: Item | null;
+  ligne: number | null;
   save: ReturnType<typeof useFieldSave>;
-  petty?: boolean;
+  onClose: () => void;
 }) {
+  if (!item) return null;
+  const k = (field: string) => `${item.id}.${field}`;
+  const de = item.degats ?? "";
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-xs">
+        <DialogTitle className="font-cairn text-2xl">
+          {ligne ? `Ligne ${ligne}` : "Objet"}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Modifier l&apos;objet de la ligne {ligne} : nom, dé d&apos;attaque, encombrement.
+        </DialogDescription>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="edit-nom" className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+            Nom
+          </Label>
+          <Input
+            {...NO_AUTOFILL}
+            id="edit-nom"
+            autoFocus
+            defaultValue={item.name}
+            onBlur={(e) => save(k("name"), e.target.value, () => updateItem(item.id, { name: e.target.value }))}
+            className="h-11"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+            Dé d&apos;attaque
+          </span>
+          <div className="flex gap-1.5">
+            {["", ...DES].map((d) => (
+              <button
+                key={d || "aucun"}
+                type="button"
+                aria-pressed={de === d}
+                onClick={() =>
+                  save(k("degats"), d, () => updateItem(item.id, { degats: d || null }))
+                }
+                className={cn(
+                  "h-11 flex-1 rounded-lg border text-sm transition-colors",
+                  de === d
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input hover:bg-accent",
+                )}
+              >
+                {d || "—"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="edit-enc" className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+            Encombrement
+          </Label>
+          <select
+            id="edit-enc"
+            defaultValue={item.slots}
+            onChange={(e) =>
+              save(k("slots"), Number(e.target.value), () =>
+                updateItem(item.id, { slots: Number(e.target.value) }),
+              )
+            }
+            className={cn(selectCls, "h-11 w-full")}
+          >
+            {ENCOMBREMENT.map((e) => (
+              <option key={e.value} value={e.value}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="border-t border-line/70 pt-3">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="lg" className="h-11 w-full text-muted-foreground hover:text-destructive">
+                <Trash2 /> Retirer de l&apos;inventaire
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Retirer cet objet ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  « {item.name || "Objet"} » sera retiré de l&apos;inventaire, et sa ligne se libérera.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => {
+                    deleteItem(item.id);
+                    onClose();
+                  }}
+                >
+                  Retirer
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Une ligne de PETIT OBJET : nom, note libre, encombrement, retrait.
+ *
+ * Les dix lignes numérotées, elles, ne s'éditent plus en place — leur modale
+ * s'en charge. Les petits objets gardent l'édition en ligne : ils n'ont ni
+ * numéro ni colonne de fatigue à côté, donc leurs rangées peuvent s'empiler sur
+ * téléphone et la place ne manque pas.
+ *
+ * Un petit objet n'occupe aucune ligne et ne sert jamais à frapper : un dé
+ * d'attaque n'y aurait pas de sens. Ce qu'on veut noter à côté d'un caillou
+ * magique, c'est ce qu'il fait.
+ */
+function PettyLine({ item, save }: { item: Item; save: ReturnType<typeof useFieldSave> }) {
   const k = (field: string) => `${item.id}.${field}`;
   return (
     <>
       {/* Sur un téléphone, un nom et sa note ne tiennent pas côte à côte : mesuré,
           « Caillou magique » se coupait à « Caillou magiq ». Ils s'empilent donc
-          sous 640 px. Le bloc des petits objets n'a pas de colonne de fatigue à
-          suivre — contrairement aux dix lignes, ses rangées peuvent grandir. */}
-      <div
-        className={cn(
-          "flex min-w-0 flex-1",
-          petty ? "flex-col gap-0 sm:flex-row sm:items-center sm:gap-1" : "items-center",
-        )}
-      >
+          sous 640 px. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-0 sm:flex-row sm:items-center sm:gap-1">
         <Input
           {...NO_AUTOFILL}
           defaultValue={item.name}
           onBlur={(e) => save(k("name"), e.target.value, () => updateItem(item.id, { name: e.target.value }))}
-          aria-label={`Nom de l'objet ligne ${item.name || ""}`}
-          className={cn(
-            "h-9 min-w-0 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0",
-            petty ? "sm:flex-[2]" : "flex-1",
-          )}
+          aria-label={`Nom du petit objet ${item.name || ""}`}
+          className="h-9 min-w-0 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 sm:flex-[2]"
         />
-        {petty && (
-          <Input
-            {...NO_AUTOFILL}
-            defaultValue={item.description}
-            onBlur={(e) =>
-              save(k("description"), e.target.value, () =>
-                updateItem(item.id, { description: e.target.value }),
-              )
-            }
-            placeholder="note libre"
-            aria-label={`Note sur ${item.name || "l'objet"}`}
-            className="h-8 min-w-0 border-0 bg-transparent px-1 text-sm text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:text-foreground sm:h-9 sm:flex-[3]"
-          />
-        )}
+        <Input
+          {...NO_AUTOFILL}
+          defaultValue={item.description}
+          onBlur={(e) =>
+            save(k("description"), e.target.value, () =>
+              updateItem(item.id, { description: e.target.value }),
+            )
+          }
+          placeholder="note libre"
+          aria-label={`Note sur ${item.name || "l'objet"}`}
+          className="h-8 min-w-0 border-0 bg-transparent px-1 text-sm text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:text-foreground sm:h-9 sm:flex-[3]"
+        />
       </div>
-      {/* Une valeur déjà en base qui ne fait pas partie de la liste (« 1d6 » saisi
-          à la main du temps où c'était un champ libre) reste offerte : sans ça,
-          le select afficherait la première option et l'écraserait au premier
-          enregistrement. */}
-      {!petty && (
-      <select
-        defaultValue={item.degats ?? ""}
-        onChange={(e) =>
-          save(k("degats"), e.target.value, () =>
-            updateItem(item.id, { degats: e.target.value || null }),
-          )
-        }
-        aria-label={`Dé d'attaque de ${item.name || "l'objet"}`}
-        className={cn(selectCompactCls, "w-11 shrink-0 px-0")}
-      >
-        <option value="">—</option>
-        {DES.map((d) => (
-          <option key={d} value={d}>
-            {d}
-          </option>
-        ))}
-        {item.degats && !DES.includes(item.degats) && (
-          <option value={item.degats}>{item.degats}</option>
-        )}
-      </select>
-      )}
       <select
         defaultValue={item.slots}
         onChange={(e) =>
@@ -216,9 +306,10 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
         aria-label="Nom du nouvel objet"
         className="h-10"
       />
-      {/* Deux sélecteurs côte à côte, le bouton sur sa propre ligne : à 390 px,
-          les trois sur un rang tronquaient « Normal — 1 ligne » en « 1 lign ». */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* À 390 px les trois sur un rang tronquaient « Normal — 1 ligne » en
+          « 1 lign » ; à 320, deux sur un rang le tronquaient encore. Ils
+          s'empilent donc sous 640 px. */}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select name="slots" defaultValue={1} aria-label="Encombrement" className={cn(selectCls, "h-11 min-w-0")}>
           {ENCOMBREMENT.map((e) => (
             <option key={e.value} value={e.value}>
@@ -257,6 +348,11 @@ export function InventoryEditor({
   fatigue: number;
   onFatigueChange: (n: number) => void;
 }) {
+  // On garde l'ID, pas l'objet : après un enregistrement le serveur renvoie une
+  // nouvelle instance, et une copie figée afficherait l'ancienne valeur.
+  const [editId, setEditId] = useState<string | null>(null);
+  const enEdition = editId ? (items.find((i) => i.id === editId) ?? null) : null;
+
   const used = usedSlots(items, fatigue);
   const full = isFull(items, fatigue);
   const petty = pettyItems(items);
@@ -298,9 +394,8 @@ export function InventoryEditor({
         <div className="flex h-6 items-end gap-1 text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
           <span className="w-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 px-1">Objet</span>
-          <span className="w-11 shrink-0 text-center">Dé</span>
-          <span className="w-9 shrink-0 text-center">Emp.</span>
-          <span className="size-10 shrink-0" aria-hidden />
+          <span className="w-8 shrink-0 text-center">Dé</span>
+          <span className="hidden w-6 shrink-0 text-center sm:block">Emp.</span>
         </div>
         <ul className="min-w-0 flex-1">
           {lines.map((l) => (
@@ -314,7 +409,30 @@ export function InventoryEditor({
               <span className="w-4 shrink-0 text-right text-[0.7rem] tabular-nums text-muted-foreground">
                 {l.line}
               </span>
-              {l.kind === "item" && <ItemLine item={l.item} save={save} />}
+              {l.kind === "item" && (
+                // Toute la ligne est la cible : le nom occupe la place qui reste
+                // au lieu de se disputer 22 px avec trois contrôles.
+                <button
+                  type="button"
+                  onClick={() => setEditId(l.item.id)}
+                  aria-label={`${l.item.name || "Objet sans nom"}, ligne ${l.line}${
+                    l.item.degats ? `, dé ${l.item.degats}` : ""
+                  }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""} — modifier`}
+                  className="flex h-full min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors hover:bg-accent"
+                >
+                  <span className="min-w-0 flex-1 truncate" title={l.item.name || undefined}>
+                    {l.item.name || <span className="text-muted-foreground">Sans nom</span>}
+                  </span>
+                  <span className="w-8 shrink-0 text-center text-sm tabular-nums text-muted-foreground">
+                    {l.item.degats || "—"}
+                  </span>
+                  {/* Redondante en petit : un objet encombrant occupe déjà deux
+                      lignes visibles, dont une « ↳ ». On rend ses pixels au nom. */}
+                  <span className="hidden w-6 shrink-0 text-center text-sm tabular-nums text-muted-foreground sm:block">
+                    {l.item.slots}
+                  </span>
+                </button>
+              )}
               {l.kind === "span" && (
                 <span className="truncate pl-1 text-sm text-muted-foreground">
                   ↳ {l.item.name || "objet"} <span className="text-xs">· encombrant</span>
@@ -336,7 +454,7 @@ export function InventoryEditor({
 
         <div className="flex shrink-0 gap-1 border-l border-line pl-2">
           <span
-            className="self-center text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+            className="hidden self-center text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:block"
             style={{ writingMode: "vertical-rl" }}
             aria-hidden
           >
@@ -384,6 +502,13 @@ export function InventoryEditor({
         </div>
       </div>
 
+      <ItemDialog
+        item={enEdition}
+        ligne={lines.find((l) => l.kind === "item" && l.item.id === editId)?.line ?? null}
+        save={save}
+        onClose={() => setEditId(null)}
+      />
+
       <AddItemForm characterId={characterId} disabled={full} />
 
       <div className="mt-4 border-t border-line/70 pt-3">
@@ -409,7 +534,7 @@ export function InventoryEditor({
             <ul className="divide-y divide-line/60">
               {petty.map((item) => (
                 <li key={item.id} className="flex items-center gap-1 py-1 sm:h-11 sm:py-0">
-                  <ItemLine item={item} save={save} petty />
+                  <PettyLine item={item} save={save} />
                 </li>
               ))}
             </ul>
