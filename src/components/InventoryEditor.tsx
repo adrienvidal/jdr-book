@@ -30,6 +30,13 @@ import {
 
 const KINDS = ["arme", "armure", "equipement", "grimoire"];
 
+// Le dé qu'on lance pour attaquer avec cette arme : une hache est en D8, donc on
+// jette un dé à huit faces. Les quatre dés du SRD : fronde en d4, armes légères
+// et arc en d6, armes standard et arbalète en d8, armes lourdes à deux mains en
+// d10 (hallebarde, marteau de guerre, épée longue). Le d12 n'y figure pas — il
+// est réservé aux attaques améliorées, qui ne tiennent pas dans une ligne d'objet.
+const DES = ["D4", "D6", "D8", "D10"];
+
 // Vocabulaire de la VF plutôt que celui du SRD anglais : « encombrant » est le
 // terme officiel pour bulky, et « petit objet » pour petty.
 const ENCOMBREMENT = [
@@ -42,13 +49,19 @@ const selectCls =
   "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none " +
   "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
+// Sur une ligne d'inventaire, la place est comptée : à 390 px, les flèches
+// natives des deux selects laissaient 40 px au nom de l'objet, qui s'affichait
+// « Hach ». On les retire — l'en-tête de colonne (« Dé », « Empl. ») dit déjà ce
+// que porte le contrôle, et la bordure dit que c'en est un.
+const selectCompactCls = selectCls + " cursor-pointer appearance-none text-center";
+
 function DeleteItemButton({ item }: { item: Item }) {
   const hasContent = item.name.trim() !== "" || item.description.trim() !== "";
   const btn = (
     <Button
       variant="ghost"
       size="icon-sm"
-      className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+      className="size-10 shrink-0 text-muted-foreground hover:text-destructive"
       aria-label={`Retirer ${item.name || "cet objet"} de l'inventaire`}
       {...(hasContent ? {} : { onClick: () => deleteItem(item.id) })}
     >
@@ -89,18 +102,30 @@ function ItemLine({ item, save }: { item: Item; save: ReturnType<typeof useField
         aria-label={`Nom de l'objet ligne ${item.name || ""}`}
         className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
       />
-      <Input
-        {...NO_AUTOFILL}
+      {/* Une valeur déjà en base qui ne fait pas partie des trois (« 1d6 » saisi
+          à la main du temps où c'était un champ libre) reste offerte : sans ça,
+          le select afficherait la première option et l'écraserait au premier
+          enregistrement. */}
+      <select
         defaultValue={item.degats ?? ""}
-        onBlur={(e) =>
+        onChange={(e) =>
           save(k("degats"), e.target.value, () =>
             updateItem(item.id, { degats: e.target.value || null }),
           )
         }
-        placeholder="dég."
-        aria-label="Dégâts"
-        className="h-9 w-14 shrink-0 border-0 bg-transparent px-1 text-center text-sm shadow-none tabular-nums focus-visible:ring-0"
-      />
+        aria-label={`Dé d'attaque de ${item.name || "l'objet"}`}
+        className={cn(selectCompactCls, "w-11 shrink-0 px-0")}
+      >
+        <option value="">—</option>
+        {DES.map((d) => (
+          <option key={d} value={d}>
+            {d}
+          </option>
+        ))}
+        {item.degats && !DES.includes(item.degats) && (
+          <option value={item.degats}>{item.degats}</option>
+        )}
+      </select>
       <select
         defaultValue={item.slots}
         onChange={(e) =>
@@ -109,7 +134,7 @@ function ItemLine({ item, save }: { item: Item; save: ReturnType<typeof useField
           )
         }
         aria-label={`Encombrement de ${item.name || "l'objet"}`}
-        className={cn(selectCls, "w-14 shrink-0 px-1 text-center")}
+        className={cn(selectCompactCls, "w-9 shrink-0 px-0")}
       >
         {ENCOMBREMENT.map((e) => (
           <option key={e.value} value={e.value}>
@@ -221,6 +246,17 @@ export function InventoryEditor({
           regard — c'est le dispositif du papier. Une pastille et sa ligne font
           la même hauteur, sinon la correspondance ne se lit plus. */}
       <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+        {/* Colonnes nommées : depuis que le dé est un select, plus aucun
+            placeholder ne dit ce que porte chaque colonne. Les largeurs sont
+            celles des champs d'une ligne, à l'identique. */}
+        <div className="flex h-6 items-end gap-1 text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          <span className="w-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 px-1">Objet</span>
+          <span className="w-11 shrink-0 text-center">Dé</span>
+          <span className="w-9 shrink-0 text-center">Emp.</span>
+          <span className="size-10 shrink-0" aria-hidden />
+        </div>
         <ul className="min-w-0 flex-1">
           {lines.map((l) => (
             <li
@@ -251,6 +287,7 @@ export function InventoryEditor({
             </li>
           ))}
         </ul>
+        </div>
 
         <div className="flex shrink-0 gap-1 border-l border-line pl-2">
           <span
@@ -260,7 +297,10 @@ export function InventoryEditor({
           >
             Fatigue
           </span>
-          <ul>
+          {/* `mt-6` compense exactement la hauteur de l'en-tête de colonnes :
+              sans ça, chaque pastille se décalerait d'une demi-ligne par rapport
+              à la ligne qu'elle désigne, et la correspondance ne se lirait plus. */}
+          <ul className="mt-6">
             {lines.map((l) => {
               const on = l.kind === "fat";
               // Cliquer la pastille de la ligne n amène la fatigue à couvrir
@@ -281,7 +321,7 @@ export function InventoryEditor({
                         : `Ligne ${l.line} — poser de la fatigue jusqu'ici`
                     }
                     aria-pressed={on}
-                    className="group grid size-11 place-items-center rounded-full"
+                    className="group grid h-11 w-9 place-items-center rounded-full"
                   >
                     <span
                       className={cn(
