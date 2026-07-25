@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,32 +36,50 @@ type CharacterWithItems = Character & { items: Item[] };
 
 const ARMURE_MAX = 3; // « Personne ne peut avoir plus de 3 points d'Armure. »
 
-/** Une des quatre boîtes de la fiche : FOR, DEX, VOL, PV. */
+/** Les quatre boîtes de la fiche, avec leur nom complet pour la modale. */
+const STATS = [
+  { key: "force", label: "For", full: "Force" },
+  { key: "dex", label: "Dex", full: "Dextérité" },
+  { key: "vol", label: "Vol", full: "Volonté" },
+  { key: "pv", label: "PV", full: "Points de vie" },
+] as const;
+
+type StatKey = (typeof STATS)[number]["key"];
+
+/**
+ * Une des quatre boîtes de la fiche : FOR, DEX, VOL, PV.
+ *
+ * La boîte n'est plus qu'un affichage : toucher n'importe où dessus ouvre la
+ * modale d'ajustement. Les deux champs de saisie qu'elle contenait faisaient
+ * 36×32 px et se partageaient une boîte de 85 px sur un téléphone — il fallait
+ * viser, sélectionner, retaper. La modale offre des ± à 56 px.
+ */
 function StatBox({
   label,
+  full,
   value,
   max,
-  onValue,
-  onMax,
   highlight = false,
-  readOnlyValue = false,
+  onOpen,
 }: {
   label: string;
+  full: string;
   value: number;
   max: number;
-  onValue: (n: number) => void;
-  onMax: (n: number) => void;
   highlight?: boolean;
-  readOnlyValue?: boolean;
+  onOpen: () => void;
 }) {
   return (
-    <div
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${full} : ${value} sur ${max} — ajuster`}
       className={cn(
         // `min-w-0` n'est pas cosmétique : sans lui, `flex-1` ne peut pas
         // descendre sous la largeur de son contenu, et la quatrième boîte
         // débordait de 9 px à 390 px de large.
-        "min-w-0 flex-1 rounded-lg border bg-card px-1 py-1.5 text-center",
-        highlight ? "border-2 border-primary" : "border-input",
+        "min-w-0 flex-1 rounded-lg border bg-card px-1 py-2 text-center transition-colors",
+        highlight ? "border-2 border-primary hover:bg-primary/5" : "border-input hover:bg-accent",
       )}
     >
       <span
@@ -71,16 +90,86 @@ function StatBox({
       >
         {label}
       </span>
-      <div className="mt-0.5 flex items-baseline justify-center gap-0.5">
-        {readOnlyValue ? (
-          <span className="w-8 text-center text-lg font-semibold tabular-nums">{value}</span>
-        ) : (
-          <NumField value={value} onChange={onValue} label={`${label} actuel`} className="w-8 text-base" />
+      <span className="mt-0.5 flex items-baseline justify-center gap-0.5">
+        <span className={cn("text-xl font-semibold tabular-nums", highlight && "text-primary")}>
+          {value}
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">/{max}</span>
+      </span>
+    </button>
+  );
+}
+
+/** La modale d'ajustement d'un stat : ± en grand, et le max en dessous. */
+function StatDialog({
+  open,
+  onOpenChange,
+  label,
+  value,
+  max,
+  onValue,
+  onMax,
+  locked,
+  lockedNote,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  label: string;
+  value: number;
+  max: number;
+  onValue: (n: number) => void;
+  onMax: (n: number) => void;
+  locked?: boolean;
+  lockedNote?: string;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xs">
+        <DialogTitle className="font-cairn text-2xl">{label}</DialogTitle>
+        <DialogDescription className="sr-only">
+          Ajuster {label} : {value} sur {max}.
+        </DialogDescription>
+
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-lg"
+            className="size-14 [&_svg]:size-6"
+            onClick={() => onValue(value - 1)}
+            disabled={locked || value <= 0}
+            aria-label={`Retirer un point de ${label}`}
+          >
+            <Minus />
+          </Button>
+          <span className="font-cairn text-5xl leading-none tabular-nums" aria-live="polite">
+            {value}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-lg"
+            className="size-14 [&_svg]:size-6"
+            onClick={() => onValue(value + 1)}
+            disabled={locked || value >= max}
+            aria-label={`Ajouter un point de ${label}`}
+          >
+            <Plus />
+          </Button>
+        </div>
+
+        {locked && lockedNote && (
+          <p className="rounded-lg border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {lockedNote}
+          </p>
         )}
-        <span className="text-xs text-muted-foreground">/</span>
-        <NumField value={max} onChange={onMax} label={`${label} max`} className="w-8 text-sm" />
-      </div>
-    </div>
+
+        <label className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
+          <span className="text-sm text-muted-foreground">Maximum</span>
+          <NumField value={max} onChange={onMax} label={`${label} maximum`} className="w-16 h-10" />
+        </label>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -177,7 +266,20 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
   const animatedSrc = ANIMATED_PORTRAITS[id];
   const [fatigue, setFatigue] = useState(character.fatigue);
   const [epuise, setEpuise] = useState(character.epuise);
-  const [pv, setPv] = useState(character.pv);
+
+  // Les quatre stats vivent en état local : leur modale doit refléter chaque
+  // ± immédiatement, sans attendre le retour du serveur.
+  const [stats, setStats] = useState({
+    force: character.force,
+    forceMax: character.forceMax,
+    dex: character.dex,
+    dexMax: character.dexMax,
+    vol: character.vol,
+    volMax: character.volMax,
+    pv: character.pv,
+    pvMax: character.pvMax,
+  });
+  const [ouverte, setOuverte] = useState<StatKey | null>(null);
 
   const save = useFieldSave({
     name: character.name,
@@ -206,7 +308,7 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
 
   const items = character.items;
   const plein = isFull(items, fatigue);
-  const pvAffiches = effectivePv(pv, items, fatigue);
+  const pvAffiches = effectivePv(stats.pv, items, fatigue);
   const grimoires = items.filter((i) => i.kind === "grimoire");
 
   function changeFatigue(n: number) {
@@ -215,10 +317,33 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
     saveField("fatigue", v);
   }
 
-  function changePv(n: number) {
-    const v = Math.max(0, Math.min(character.pvMax, n));
-    setPv(v);
-    saveField("pv", v);
+  /**
+   * Une modale à ± se manipule par rafales : perdre trois PV, c'est trois
+   * touchers en une seconde. Une écriture par clic, et les allers-retours se
+   * marchent dessus — mesuré, un « −1 » suivi d'un « +1 » laissait la base à 9
+   * pendant que l'écran affichait 10. On n'écrit donc qu'une fois la rafale
+   * finie, avec la valeur d'arrivée. L'affichage, lui, reste instantané.
+   */
+  const minuteurs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  function persisteApresRafale(field: string, value: number) {
+    clearTimeout(minuteurs.current[field]);
+    minuteurs.current[field] = setTimeout(() => saveField(field, value), 400);
+  }
+
+  /** Borne la valeur courante à son max, et le max à 1 minimum. */
+  function changeStat(key: StatKey, valeur: number) {
+    const v = Math.max(0, Math.min(stats[`${key}Max`], valeur));
+    setStats((s) => ({ ...s, [key]: v }));
+    persisteApresRafale(key, v);
+  }
+
+  function changeStatMax(key: StatKey, valeur: number) {
+    const m = Math.max(1, valeur);
+    setStats((s) => ({ ...s, [`${key}Max`]: m, [key]: Math.min(s[key], m) }));
+    persisteApresRafale(`${key}Max`, m);
+    // Rabaisser le max sous la valeur courante rabaisse aussi la valeur, sinon
+    // la fiche afficherait « 12 / 8 ».
+    if (stats[key] > m) persisteApresRafale(key, m);
   }
 
   function toggleEpuise() {
@@ -323,74 +448,45 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
             pour le pouce, pas pour être étirés sur 896 px. Seul l'inventaire
             profite vraiment de la largeur d'un écran. */}
         <div className="space-y-4 sm:max-w-xl sm:space-y-5">
-        {/* Les quatre boîtes de la fiche. PV se distingue : c'est la seule des
-            quatre qui bouge à chaque échange. */}
+        {/* Les quatre boîtes de la fiche. Chacune ouvre sa modale d'ajustement ;
+            PV se distingue, c'est la seule des quatre qui bouge à chaque échange. */}
         <div className="flex gap-1.5 sm:gap-2">
-          <StatBox
-            label="For"
-            value={character.force}
-            max={character.forceMax}
-            onValue={(n) => saveField("force", n)}
-            onMax={(n) => saveField("forceMax", n)}
-          />
-          <StatBox
-            label="Dex"
-            value={character.dex}
-            max={character.dexMax}
-            onValue={(n) => saveField("dex", n)}
-            onMax={(n) => saveField("dexMax", n)}
-          />
-          <StatBox
-            label="Vol"
-            value={character.vol}
-            max={character.volMax}
-            onValue={(n) => saveField("vol", n)}
-            onMax={(n) => saveField("volMax", n)}
-          />
-          <StatBox
-            label="PV"
-            value={pvAffiches}
-            max={character.pvMax}
-            onValue={changePv}
-            onMax={(n) => saveField("pvMax", n)}
-            highlight
-            readOnlyValue={plein}
-          />
+          {STATS.map((s) => (
+            <StatBox
+              key={s.key}
+              label={s.label}
+              full={s.full}
+              value={s.key === "pv" ? pvAffiches : stats[s.key]}
+              max={stats[`${s.key}Max`]}
+              highlight={s.key === "pv"}
+              onOpen={() => setOuverte(s.key)}
+            />
+          ))}
         </div>
 
-        {/* Perdre des PV est le geste le plus fréquent d'une partie : il lui faut
-            des boutons, pas une sélection-puis-saisie sur un champ de 56×32. */}
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            className="size-11"
-            onClick={() => changePv(pv - 1)}
-            disabled={plein || pv <= 0}
-            aria-label="Retirer un PV"
-          >
-            <Minus />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-lg"
-            className="size-11"
-            onClick={() => changePv(pv + 1)}
-            disabled={plein || pv >= character.pvMax}
-            aria-label="Ajouter un PV"
-          >
-            <Plus />
-          </Button>
+        {STATS.map((s) => (
+          <StatDialog
+            key={s.key}
+            open={ouverte === s.key}
+            onOpenChange={(o) => setOuverte(o ? s.key : null)}
+            label={s.full}
+            value={s.key === "pv" ? pvAffiches : stats[s.key]}
+            max={stats[`${s.key}Max`]}
+            onValue={(n) => changeStat(s.key, n)}
+            onMax={(n) => changeStatMax(s.key, n)}
+            locked={s.key === "pv" && plein}
+            lockedNote="Inventaire plein : les PV restent à 0 tant que le personnage porte tout ça."
+          />
+        ))}
 
+        <div className="flex items-center gap-2">
           <button
             type="button"
             role="checkbox"
             aria-checked={epuise}
             onClick={toggleEpuise}
             className={cn(
-              "ml-auto flex min-h-11 items-center gap-2.5 rounded-lg border px-3 font-cairn text-base transition-colors",
+              "flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-3 font-cairn text-base transition-colors sm:w-auto",
               epuise
                 ? "border-destructive bg-destructive/10 text-destructive"
                 : "border-input hover:border-primary/50",
