@@ -77,6 +77,14 @@ La modale seule ne suffisait pas (74 px, « Cotte de mailles » tronquait encore
 
 Sans troncature aux trois largeurs. `ItemLine` devient `PettyLine`, sa branche « dé » étant morte.
 
+### Dernière passe (bis) — Armure et Sous
+`edf9dea` **Les deux cercles s'ajustent dans une modale.** Ils restent à leur place sur la fiche mais ne portent plus de champ de saisie. `StatDialog` a été généralisé plutôt que dupliqué, parce que ces deux valeurs ne se comportent pas comme les stats :
+
+- **l'Armure a un plafond de règle**, pas un maximum que le joueur choisit — le champ « Maximum » disparaît, le `+` se bloque à 3 (vérifié : cinq touchers, la valeur s'arrête), et la modale rappelle la règle ;
+- **les Sous n'ont pas de plafond** et se gagnent par poignées — on trouve 137 sous d'un coup, on ne les compte pas au bouton. D'où une **saisie directe** à côté des ±, testée à 137, et le rappel qu'une bourse de moins de 100 pièces est un petit objet sans ligne.
+
+Les deux passent par le même regroupement d'écriture par rafale que les stats.
+
 ## Reste à faire
 - **Lâcher un objet quand la fatigue arrive sans place libre.** Le SRD veut que le PJ lâche un objet ; aujourd'hui le bouton se bloque. Parcours à concevoir (quel objet, qui choisit).
 - **Réordonner les objets** dans les dix lignes : l'ordre est celui de création (`id` cuid), non modifiable. Demanderait une colonne `position`.
@@ -89,7 +97,7 @@ Sans troncature aux trois largeurs. `ItemLine` devient `PettyLine`, sa branche �
 - Devant : Lot 3 (session live / dés), Lot 4 (prépa MJ), Lot 5 (compendium SRD).
 
 ## Blockers
-- Aucun. `main` = `origin/main` = `e6315fa`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
+- Aucun. `main` = `origin/main` = `edf9dea`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
 
 ## Décisions
 - **La fiche papier prime sur le SRD** quand les deux divergent (PV vs PC, liste plate vs zones). Le SRD ne sert qu'à ce que la fiche ne peut pas écrire faute de place.
@@ -103,7 +111,8 @@ Sans troncature aux trois largeurs. `ItemLine` devient `PettyLine`, sa branche �
 - **La fiche s'élargit à 1152 px sur grand écran, et les conteneurs internes du hero suivent.** Sans ça, « Accueil » et le nom restaient calés sur 896 pendant que les colonnes descendaient à 1152. C'est à la lisière du « hero intouchable » : sa hauteur, son cadrage, ses bandes floutées et ses commandes ne bougent pas, seule sa mesure horizontale suit. Mesuré : nom, « Accueil » et boîte FOR démarrent tous à 168 px. **Réversible** si Adrien préfère le strict statu quo.
 - **Un stat s'ajuste dans une modale, pas en ligne.** Coût assumé : un toucher de plus pour les PV, qui changent à chaque échange — un raccourci ± à côté des boîtes reste possible en cinq lignes.
 - **Les rangées des petits objets peuvent grandir**, contrairement aux dix lignes numérotées : elles n'ont pas de colonne de fatigue à suivre. C'est ce qui autorise l'empilement nom/note sur téléphone.
-- **Un objet de l'inventaire s'édite dans une modale, à toutes les largeurs.** La ligne ne porte plus que de la lecture. Troisième application du même motif après les stats — c'est devenu la convention de la fiche pour tout ce qui est trop étroit pour être édité en place.
+- **Tout ce qui est trop étroit pour être édité en place s'ajuste dans une modale.** Convention de la fiche, appliquée dans l'ordre aux quatre stats, aux dix lignes d'inventaire, puis à l'Armure et aux Sous. La surface ne porte plus que de la lecture ; seuls les petits objets et les blocs de texte gardent l'édition directe, faute de contrainte de place.
+- **Une modale n'impose pas un contrôle unique.** L'Armure n'a pas de maximum éditable (c'est un plafond de règle), les Sous n'ont pas de plafond mais une saisie directe (on gagne 137 sous d'un coup). Généraliser le composant a coûté moins cher que de le dupliquer trois fois.
 - **Les petits objets gardent l'édition en ligne** : sans numéro ni colonne de fatigue à côté, leurs rangées s'empilent sur téléphone et la place ne manque pas.
 - **Les champs de la fiche sont exclus de l'autofill** (`src/lib/no-autofill.ts` + champs renommés `itemName`/`characterName`). Le champ mot de passe de la landing est délibérément laissé ouvert aux gestionnaires.
 
