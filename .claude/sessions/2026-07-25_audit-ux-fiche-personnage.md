@@ -85,7 +85,17 @@ Sans troncature aux trois largeurs. `ItemLine` devient `PettyLine`, sa branche �
 
 Les deux passent par le même regroupement d'écriture par rafale que les stats.
 
+### Dernière passe (ter) — le maximum des stats disparaît
+`ccb740e` **FOR, DEX, VOL et PV n'affichent plus que leur valeur.** Demande d'Adrien sur capture : « supprime la notion de maximum » pour les quatre boîtes. Le `/13` s'en va, le champ « Maximum » sort de la modale, et le `+` n'est plus plafonné — seul le plancher à zéro tient. La page MJ suit : colonne et carte PV passent à la valeur seule, comme les trois autres stats.
+
+Deux effets de bord traités : `onMax` de `StatDialog` devenait mort (retiré ; `max` reste, il sert encore de plafond de règle à l'Armure), et les quatre `*Max` sortent de l'état local et de la ligne de base d'enregistrement.
+
+**Périmètre arbitré avant d'agir** : interface seulement. Les colonnes `forceMax/dexMax/volMax/pvMax` restent en base, figées et plus lues — pas de migration, réversible. La suppression complète (migration Prisma + nettoyage des actions et des tests) a été proposée et écartée.
+
+Vérifié dans le navigateur : PV forcé de 7 à **12** par cinq touchers — l'ancien plafond de 10 ne s'applique plus —, redescendu à 7, valeur persistée après rechargement. Modale sans champ « Maximum ». Page MJ contrôlée à 390 et 1440. `tsc` propre, 21/21 tests, `next build` OK.
+
 ## Reste à faire
+- **Quatre colonnes dormantes en base** : `forceMax`, `dexMax`, `volMax`, `pvMax` ne sont plus lues par aucune vue depuis `ccb740e`. À supprimer par migration si la décision se confirme à l'usage, ou à remettre au travail si un maximum revient (soin plafonné, création de personnage).
 - **Lâcher un objet quand la fatigue arrive sans place libre.** Le SRD veut que le PJ lâche un objet ; aujourd'hui le bouton se bloque. Parcours à concevoir (quel objet, qui choisit).
 - **Réordonner les objets** dans les dix lignes : l'ordre est celui de création (`id` cuid), non modifiable. Demanderait une colonne `position`.
 - **Le champ `sorts`** subsiste en texte libre dans le bloc Magie, à côté de la liste des grimoires. À trancher : le garder ou tout faire passer par les grimoires.
@@ -97,7 +107,7 @@ Les deux passent par le même regroupement d'écriture par rafale que les stats.
 - Devant : Lot 3 (session live / dés), Lot 4 (prépa MJ), Lot 5 (compendium SRD).
 
 ## Blockers
-- Aucun. `main` = `origin/main` = `edf9dea`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
+- Aucun. `main` = `origin/main` = `ccb740e`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
 
 ## Décisions
 - **La fiche papier prime sur le SRD** quand les deux divergent (PV vs PC, liste plate vs zones). Le SRD ne sert qu'à ce que la fiche ne peut pas écrire faute de place.
@@ -113,6 +123,7 @@ Les deux passent par le même regroupement d'écriture par rafale que les stats.
 - **Les rangées des petits objets peuvent grandir**, contrairement aux dix lignes numérotées : elles n'ont pas de colonne de fatigue à suivre. C'est ce qui autorise l'empilement nom/note sur téléphone.
 - **Tout ce qui est trop étroit pour être édité en place s'ajuste dans une modale.** Convention de la fiche, appliquée dans l'ordre aux quatre stats, aux dix lignes d'inventaire, puis à l'Armure et aux Sous. La surface ne porte plus que de la lecture ; seuls les petits objets et les blocs de texte gardent l'édition directe, faute de contrainte de place.
 - **Une modale n'impose pas un contrôle unique.** L'Armure n'a pas de maximum éditable (c'est un plafond de règle), les Sous n'ont pas de plafond mais une saisie directe (on gagne 137 sous d'un coup). Généraliser le composant a coûté moins cher que de le dupliquer trois fois.
+- **Les quatre stats n'ont plus de maximum.** Ni affiché, ni éditable, ni contraignant : la valeur monte librement. Le SRD compte pourtant les dégâts contre un maximum, mais la fiche n'a plus à le porter — c'est le MJ qui sait à quoi restaurer. Retrait d'interface, pas de schéma : les colonnes restent, la décision est réversible.
 - **Les petits objets gardent l'édition en ligne** : sans numéro ni colonne de fatigue à côté, leurs rangées s'empilent sur téléphone et la place ne manque pas.
 - **Les champs de la fiche sont exclus de l'autofill** (`src/lib/no-autofill.ts` + champs renommés `itemName`/`characterName`). Le champ mot de passe de la landing est délibérément laissé ouvert aux gestionnaires.
 
@@ -126,4 +137,5 @@ Les deux passent par le même regroupement d'écriture par rafale que les stats.
 - **Les popups des gestionnaires de mots de passe se règlent par le nom du champ**, pas par `autocomplete="off"` que Chrome ignore et que les extensions ne regardent pas. Bitwarden proposait « Contact Info » parce que le champ s'appelait `name`.
 - **Quand un champ n'a plus la place, ce n'est plus un problème de réglage.** À 320 px, aucune répartition de largeurs ne sauvait un nom d'objet : 136 des 174 px de la ligne étaient déjà pris. Il fallait sortir les contrôles de la ligne, pas les rétrécir encore. Le signe : trois passes de resserrage successives qui gagnaient 10 px chacune.
 - **Ce qui est déjà visible ailleurs peut céder sa place.** L'encombrement se lit dans la structure (deux lignes dont une « ↳ ») et le libellé « Fatigue » vit dans les `aria-label` des pastilles. Retirer ces deux redondances sous 640 px a rendu 52 px au nom — plus que n'importe quel ajustement de largeur.
+- **« Supprime cette notion » ne dit pas jusqu'où.** Retirer un affichage et supprimer quatre colonnes ne coûtent pas la même chose et ne se rattrapent pas pareil. Une question à deux options avant de toucher au code a évité une migration que personne n'avait demandée.
 - **Chercher l'artefact réel du client avant de chercher la doc officielle.** Deuxième formulation de la même leçon : la fiche `docs/cairn_fdp_fr.png` a tranché deux points où le SRD m'avait fait diverger.
