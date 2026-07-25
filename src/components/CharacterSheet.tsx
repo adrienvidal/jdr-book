@@ -58,14 +58,12 @@ function StatBox({
   label,
   full,
   value,
-  max,
   highlight = false,
   onOpen,
 }: {
   label: string;
   full: string;
   value: number;
-  max: number;
   highlight?: boolean;
   onOpen: () => void;
 }) {
@@ -73,7 +71,7 @@ function StatBox({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${full} : ${value} sur ${max} — ajuster`}
+      aria-label={`${full} : ${value} — ajuster`}
       className={cn(
         // `min-w-0` n'est pas cosmétique : sans lui, `flex-1` ne peut pas
         // descendre sous la largeur de son contenu, et la quatrième boîte
@@ -90,11 +88,10 @@ function StatBox({
       >
         {label}
       </span>
-      <span className="mt-0.5 flex items-baseline justify-center gap-0.5">
+      <span className="mt-0.5 flex items-baseline justify-center">
         <span className={cn("text-xl font-semibold tabular-nums", highlight && "text-primary")}>
           {value}
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums">/{max}</span>
       </span>
     </button>
   );
@@ -104,9 +101,9 @@ function StatBox({
  * La modale d'ajustement d'une valeur chiffrée de la fiche.
  *
  * Sert aux quatre stats, à l'Armure et aux Sous. Ce qui change d'une valeur à
- * l'autre : la présence d'un maximum éditable (les stats en ont un, l'Armure a
- * un plafond de règle, les Sous n'en ont pas), et la saisie directe — on gagne
- * 137 sous d'un coup, on ne les compte pas au bouton.
+ * l'autre : la présence d'un plafond (l'Armure en a un, de règle ; les stats et
+ * les Sous n'en ont pas), et la saisie directe — on gagne 137 sous d'un coup,
+ * on ne les compte pas au bouton.
  */
 function StatDialog({
   open,
@@ -115,7 +112,6 @@ function StatDialog({
   value,
   max,
   onValue,
-  onMax,
   locked,
   lockedNote,
   note,
@@ -125,11 +121,9 @@ function StatDialog({
   onOpenChange: (o: boolean) => void;
   label: string;
   value: number;
-  /** Absent = pas de plafond (les Sous). */
+  /** Absent = pas de plafond (les quatre stats, les Sous). */
   max?: number;
   onValue: (n: number) => void;
-  /** Absent = le maximum n'est pas éditable (Armure, Sous). */
-  onMax?: (n: number) => void;
   locked?: boolean;
   lockedNote?: string;
   note?: string;
@@ -189,13 +183,6 @@ function StatDialog({
               max={max}
               className="h-10 w-24"
             />
-          </label>
-        )}
-
-        {onMax && (
-          <label className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
-            <span className="text-sm text-muted-foreground">Maximum</span>
-            <NumField value={max ?? 0} onChange={onMax} label={`${label} maximum`} className="h-10 w-16" />
           </label>
         )}
 
@@ -332,13 +319,9 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
   // ± immédiatement, sans attendre le retour du serveur.
   const [stats, setStats] = useState({
     force: character.force,
-    forceMax: character.forceMax,
     dex: character.dex,
-    dexMax: character.dexMax,
     vol: character.vol,
-    volMax: character.volMax,
     pv: character.pv,
-    pvMax: character.pvMax,
   });
   const [armure, setArmure] = useState(character.armure);
   const [sous, setSous] = useState(character.sous);
@@ -351,13 +334,9 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
     armure: character.armure,
     sous: character.sous,
     force: character.force,
-    forceMax: character.forceMax,
     dex: character.dex,
-    dexMax: character.dexMax,
     vol: character.vol,
-    volMax: character.volMax,
     pv: character.pv,
-    pvMax: character.pvMax,
     passe: character.passe,
     traits: character.traits,
     sorts: character.sorts,
@@ -394,20 +373,14 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
     minuteurs.current[field] = setTimeout(() => saveField(field, value), 400);
   }
 
-  /** Borne la valeur courante à son max, et le max à 1 minimum. */
+  /**
+   * Les quatre stats n'ont pas de plafond sur la fiche : seul le plancher à
+   * zéro tient. Le max n'existe plus dans l'interface, la valeur monte librement.
+   */
   function changeStat(key: StatKey, valeur: number) {
-    const v = Math.max(0, Math.min(stats[`${key}Max`], valeur));
+    const v = Math.max(0, valeur);
     setStats((s) => ({ ...s, [key]: v }));
     persisteApresRafale(key, v);
-  }
-
-  function changeStatMax(key: StatKey, valeur: number) {
-    const m = Math.max(1, valeur);
-    setStats((s) => ({ ...s, [`${key}Max`]: m, [key]: Math.min(s[key], m) }));
-    persisteApresRafale(`${key}Max`, m);
-    // Rabaisser le max sous la valeur courante rabaisse aussi la valeur, sinon
-    // la fiche afficherait « 12 / 8 ».
-    if (stats[key] > m) persisteApresRafale(key, m);
   }
 
   function changeArmure(n: number) {
@@ -543,7 +516,6 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
               label={s.label}
               full={s.full}
               value={s.key === "pv" ? pvAffiches : stats[s.key]}
-              max={stats[`${s.key}Max`]}
               highlight={s.key === "pv"}
               onOpen={() => setOuverte(s.key)}
             />
@@ -557,9 +529,7 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
             onOpenChange={(o) => setOuverte(o ? s.key : null)}
             label={s.full}
             value={s.key === "pv" ? pvAffiches : stats[s.key]}
-            max={stats[`${s.key}Max`]}
             onValue={(n) => changeStat(s.key, n)}
-            onMax={(n) => changeStatMax(s.key, n)}
             locked={s.key === "pv" && plein}
             lockedNote="Inventaire plein : les PV restent à 0 tant que le personnage porte tout ça."
           />

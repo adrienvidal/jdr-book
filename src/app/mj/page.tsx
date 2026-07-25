@@ -169,9 +169,7 @@ export default async function MjPage() {
                           </span>
                         </Link>
                       </td>
-                      <td className="tabular-nums">
-                        {c.pv}/{c.pvMax}
-                      </td>
+                      <td className="tabular-nums">{c.pv}</td>
                       <td className="tabular-nums">{c.force}</td>
                       <td className="tabular-nums">{c.dex}</td>
                       <td className="tabular-nums">{c.vol}</td>
@@ -215,7 +213,7 @@ export default async function MjPage() {
                   </div>
                   <Separator />
                   <dl className="grid grid-cols-3 gap-y-2 text-sm tabular-nums">
-                    <Stat label="PV" value={`${c.pv}/${c.pvMax}`} />
+                    <Stat label="PV" value={c.pv} />
                     <Stat label="Slots" value={`${usedSlots(c.items, c.fatigue)}/10`} />
                     <Stat label="FOR" value={c.force} />
                     <Stat label="DEX" value={c.dex} />
