@@ -41,16 +41,39 @@ Trois pistes interactives à 390 px publiées en artifact (URL stable, republié
 
 Parcours 10/10 exécuté en vrai : PV forcés à 0, alerte affichée, ± PV et « Ajouter » désactivés. `tsc --noEmit` propre, **21/21 tests**, `next build` OK.
 
+### Suite de session (après la première passe piste A)
+Tout est **poussé sur `origin/main`** (`87f2b69..0cb2528`, 7 commits dont un d'Adrien).
+
+- `a793c0c` **Refonte de la fiche** selon la fiche papier (le gros de la passe décrite plus haut).
+- `018ebbc` **Journal** du jour + deux éditions d'Adrien sur les journaux des 20 et 21/07.
+- `9d519a3` **Le dé d'attaque remplace le champ de dégâts libre.** Une arme se note par le dé qu'on lance : hache = D8. Select `—/D4/D6/D8`, puis **D10 ajouté** à la demande (armes lourdes à deux mains du SRD ; le d12 reste dehors, réservé aux attaques améliorées). Une valeur hors liste déjà en base reste offerte, sinon le select l'écraserait au premier enregistrement. Deux effets de bord traités : en-tête de colonnes `Objet / Dé / Emp.` (le placeholder « dég. » disparaissait avec le champ libre) avec un décalage compensatoire de 24 px sur la colonne Fatigue, et **suppression des flèches natives des selects** — elles mangeaient 120 px et le nom d'objet tombait à 40 px, affichant « Hach ». Le nom repasse à 92 px.
+- `6127cad` **Modale d'ajustement pour FOR / DEX / VOL / PV.** Les boîtes n'affichent plus que valeur et max ; toucher ouvre une modale avec des ± à 56 px. La cible d'ouverture passe de 36×32 à 81×66. La rangée ± dédiée aux PV disparaît.
+- `b4f676b` **Deux colonnes sur desktop** (piste A1 maquettée) à partir de 1024 px : à gauche ce qu'on manipule en jouant, à droite Magie / Notes / Histoire.
+- `eaf4e90` (Adrien) **Le rapport d'audit `.impeccable/` est versionné** — la question ouverte du matin est réglée.
+- `0cb2528` **Note libre à la place du dé sur les petits objets**, adossée au champ `description` du modèle jusque-là inutilisé par l'interface. Le sélecteur d'encombrement reste : c'est ce qui fait monter un petit objet dans l'inventaire.
+
+### Mesures desktop (1440×900, avant → après)
+| | Avant | Après |
+|---|---|---|
+| Défilement | 2,26 écrans | **1,82** |
+| Largeur de la fiche | 896 px | **1152 px** |
+| Colonne « Objet » | 589 px | **368 px** |
+| Colonnes | — | 626 / 454 px |
+
+Mobile revérifié à 390 px après chaque passe : même ordre de blocs, dérive des pastilles de fatigue toujours **0 px**, aucun débordement. Bascule à 1023 px vérifiée.
+
 ## Reste à faire
-- **Décider du sort de `.impeccable/`** (rapport d'audit, non suivi par git) : à committer, à ignorer, ou à supprimer.
 - **Lâcher un objet quand la fatigue arrive sans place libre.** Le SRD veut que le PJ lâche un objet ; aujourd'hui le bouton se bloque. Parcours à concevoir (quel objet, qui choisit).
 - **Réordonner les objets** dans les dix lignes : l'ordre est celui de création (`id` cuid), non modifiable. Demanderait une colonne `position`.
 - **Le champ `sorts`** subsiste en texte libre dans le bloc Magie, à côté de la liste des grimoires. À trancher : le garder ou tout faire passer par les grimoires.
-- Reports des sessions précédentes, toujours ouverts : **`AUTH_SECRET` sur Vercel** (Production) + redéploiement ; **limitation de tentatives sur `loginAppAction`**.
+- **Vide en bas de colonne droite sur desktop.** Le risque annoncé de la piste A1 : sur une fiche peu remplie, la colonne droite s'arrête bien avant la gauche. A3 (colonne collante) était la parade, écartée pour l'instant.
+- **La branche `dev`** existe encore et pointe au même endroit que `main` — à supprimer si elle n'a plus d'usage.
+- **Archivage** : quatre sessions à la racine alors que la règle en garde trois. `2026-07-19_mvp-cairn-socle-fiches.md` est la candidate. **Non fait, en attente du feu vert d'Adrien** ; ses « Reste à faire » ouverts devront d'abord être reportés dans `.claude/sessions/reste-a-faire.md`, qui n'existe pas encore.
+- Reports des sessions précédentes, toujours ouverts : **`AUTH_SECRET` sur Vercel** (Production) + redéploiement ; **limitation de tentatives sur `loginAppAction`**. Le push de ce soir part en production si Vercel déploie sur `main`.
 - Devant : Lot 3 (session live / dés), Lot 4 (prépa MJ), Lot 5 (compendium SRD).
 
 ## Blockers
-- Aucun. **Rien n'est committé** — les six fichiers modifiés sont dans l'arbre de travail.
+- Aucun. `main` = `origin/main` = `0cb2528`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
 
 ## Décisions
 - **La fiche papier prime sur le SRD** quand les deux divergent (PV vs PC, liste plate vs zones). Le SRD ne sert qu'à ce que la fiche ne peut pas écrire faute de place.
@@ -59,10 +82,19 @@ Parcours 10/10 exécuté en vrai : PV forcés à 0, alerte affichée, ± PV et �
 - **Lignes d'inventaire à 44 px, pas 31.** Le papier tient sur 31, mais une ligne éditable au pouce ne le peut pas. C'est le seul écart assumé à la piste A telle que maquettée.
 - **Le hero n'est pas touché** (hauteur, cadrage, bandes floutées, commandes vidéo). Seul « Supprimer » en sort, et c'est un retrait, pas une refonte.
 - **Bas de fiche trié par fréquence** : Magie et Notes ouverts, Passé/Traits/Liens/Présages repliés. Ces quatre-là s'affichent comme des valeurs courtes, plus comme quatre `textarea` identiques.
-- **Zone d'état bornée à `sm:max-w-xl`** : ces contrôles sont dimensionnés pour le pouce, seul l'inventaire profite de la largeur.
+- **Zone d'état bornée à `sm:max-w-xl`** : ces contrôles sont dimensionnés pour le pouce, seul l'inventaire profite de la largeur. Levé en deux colonnes, où la colonne fait déjà la bonne mesure.
+- **Le desktop passe en deux colonnes à 1024 px**, découpage A1 : à gauche ce qu'on manipule en jouant, à droite ce qu'on lit ou écrit entre deux scènes. En dessous, l'empilement mobile est intact.
+- **La fiche s'élargit à 1152 px sur grand écran, et les conteneurs internes du hero suivent.** Sans ça, « Accueil » et le nom restaient calés sur 896 pendant que les colonnes descendaient à 1152. C'est à la lisière du « hero intouchable » : sa hauteur, son cadrage, ses bandes floutées et ses commandes ne bougent pas, seule sa mesure horizontale suit. Mesuré : nom, « Accueil » et boîte FOR démarrent tous à 168 px. **Réversible** si Adrien préfère le strict statu quo.
+- **Un stat s'ajuste dans une modale, pas en ligne.** Coût assumé : un toucher de plus pour les PV, qui changent à chaque échange — un raccourci ± à côté des boîtes reste possible en cinq lignes.
+- **Les rangées des petits objets peuvent grandir**, contrairement aux dix lignes numérotées : elles n'ont pas de colonne de fatigue à suivre. C'est ce qui autorise l'empilement nom/note sur téléphone.
+- **Les champs de la fiche sont exclus de l'autofill** (`src/lib/no-autofill.ts` + champs renommés `itemName`/`characterName`). Le champ mot de passe de la landing est délibérément laissé ouvert aux gestionnaires.
 
 ## Leçons de méthode
 - **Une valeur de contraste se mesure, elle ne s'estime pas.** J'ai proposé `#9a8a63` en annonçant 3,1:1 ; mesuré dans la page, il plafonnait à **2,82:1**, toujours sous le seuil. Il a fallu `#8d7d55`. Deux fois dans la même session, un chiffre avancé de tête était faux.
 - **La source de vérité du client bat la source de vérité officielle.** Ma recherche SRD était juste et m'a quand même fait diverger : j'ai corrigé « PV » en « PC » et inventé un découpage mains/corps/sac que la fiche d'Adrien ne dessine pas. Demander l'artefact réel plus tôt aurait évité une itération entière.
 - **`flex-1` ne rétrécit pas sous son contenu** sans `min-w-0` : la quatrième boîte débordait de 9 px, invisible parce que `body` porte `overflow-x: hidden`. Un débordement masqué reste un débordement — le mesurer, pas le regarder.
 - **Une cible tactile, c'est la zone de clic, pas le dessin.** Les pastilles de fatigue faisaient 20 px visuels dans une ligne de 44 : le bouton devait occuper la ligne, la pastille n'étant que son dessin.
+- **Un contrôle répété par rafales ne peut pas écrire à chaque clic.** Une modale à ± se manipule par salves — perdre trois PV, c'est trois touchers en une seconde. Une écriture par clic les faisait se marcher dessus : un « −1 » suivi d'un « +1 » laissait la base à 9 pendant que l'écran affichait 10. Affichage instantané, écriture après 400 ms de silence avec la valeur d'arrivée.
+- **Un placeholder n'est pas un libellé.** Chaque fois qu'un champ libre est devenu un select ou qu'une colonne s'est ajoutée, le libellé a disparu avec le placeholder. Il a fallu un en-tête de colonnes — deux fois, au même endroit.
+- **Les popups des gestionnaires de mots de passe se règlent par le nom du champ**, pas par `autocomplete="off"` que Chrome ignore et que les extensions ne regardent pas. Bitwarden proposait « Contact Info » parce que le champ s'appelait `name`.
+- **Chercher l'artefact réel du client avant de chercher la doc officielle.** Deuxième formulation de la même leçon : la fiche `docs/cairn_fdp_fr.png` a tranché deux points où le SRD m'avait fait diverger.
