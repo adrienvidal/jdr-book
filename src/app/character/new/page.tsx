@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/SubmitButton";
+import { NO_AUTOFILL } from "@/lib/no-autofill";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Nouveau personnage" };
@@ -19,8 +20,15 @@ export default function NewCharacter() {
         <CardContent>
           <form action={createCharacterForm} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Nom</Label>
-              <Input id="name" name="name" placeholder="Nom du personnage" autoFocus required />
+              <Label htmlFor="characterName">Nom</Label>
+              <Input
+                {...NO_AUTOFILL}
+                id="characterName"
+                name="characterName"
+                placeholder="Nom du personnage"
+                autoFocus
+                required
+              />
             </div>
             <SubmitButton className="w-full" pendingLabel="Création…">
               Créer

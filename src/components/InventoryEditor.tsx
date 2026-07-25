@@ -3,16 +3,19 @@ import { Plus, X } from "lucide-react";
 import type { Item } from "@prisma/client";
 import { addItem, deleteItem, updateItem } from "@/app/actions/characters";
 import {
-  isOverloaded,
+  inventoryLines,
+  isFull,
   MAX_SLOTS,
+  maxFatigue,
   pettyItems,
   slottedItems,
   usedSlots,
 } from "@/lib/inventory";
+import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useFieldSave } from "@/lib/use-field-save";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,8 +29,18 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const KINDS = ["arme", "armure", "equipement", "grimoire"];
+
+// Vocabulaire de la VF plutôt que celui du SRD anglais : « encombrant » est le
+// terme officiel pour bulky, et « petit objet » pour petty.
+const ENCOMBREMENT = [
+  { value: 0, label: "Petit objet — aucune ligne" },
+  { value: 1, label: "Normal — 1 ligne" },
+  { value: 2, label: "Encombrant — 2 lignes" },
+];
+
 const selectCls =
-  "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none " +
+  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 function DeleteItemButton({ item }: { item: Item }) {
   const hasContent = item.name.trim() !== "" || item.description.trim() !== "";
@@ -35,8 +48,8 @@ function DeleteItemButton({ item }: { item: Item }) {
     <Button
       variant="ghost"
       size="icon-sm"
-      className="text-destructive hover:text-destructive shrink-0"
-      aria-label="Supprimer l'objet"
+      className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
+      aria-label={`Retirer ${item.name || "cet objet"} de l'inventaire`}
       {...(hasContent ? {} : { onClick: () => deleteItem(item.id) })}
     >
       <X />
@@ -52,7 +65,7 @@ function DeleteItemButton({ item }: { item: Item }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Retirer cet objet ?</AlertDialogTitle>
           <AlertDialogDescription>
-            « {item.name || "Objet"} » sera retiré de l&apos;inventaire.
+            « {item.name || "Objet"} » sera retiré de l&apos;inventaire, et sa ligne se libérera.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -64,15 +77,29 @@ function DeleteItemButton({ item }: { item: Item }) {
   );
 }
 
-function ItemRow({ item, save }: { item: Item; save: ReturnType<typeof useFieldSave> }) {
+/** Une ligne portant un objet : nom, dégâts, encombrement, retrait. */
+function ItemLine({ item, save }: { item: Item; save: ReturnType<typeof useFieldSave> }) {
   const k = (field: string) => `${item.id}.${field}`;
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line/70 py-2 text-sm">
+    <>
       <Input
+        {...NO_AUTOFILL}
         defaultValue={item.name}
         onBlur={(e) => save(k("name"), e.target.value, () => updateItem(item.id, { name: e.target.value }))}
-        placeholder="Nom"
-        className="flex-1 min-w-32 h-9"
+        aria-label={`Nom de l'objet ligne ${item.name || ""}`}
+        className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
+      />
+      <Input
+        {...NO_AUTOFILL}
+        defaultValue={item.degats ?? ""}
+        onBlur={(e) =>
+          save(k("degats"), e.target.value, () =>
+            updateItem(item.id, { degats: e.target.value || null }),
+          )
+        }
+        placeholder="dég."
+        aria-label="Dégâts"
+        className="h-9 w-14 shrink-0 border-0 bg-transparent px-1 text-center text-sm shadow-none tabular-nums focus-visible:ring-0"
       />
       <select
         defaultValue={item.slots}
@@ -81,58 +108,26 @@ function ItemRow({ item, save }: { item: Item; save: ReturnType<typeof useFieldS
             updateItem(item.id, { slots: Number(e.target.value) }),
           )
         }
-        aria-label="Encombrement"
-        className={selectCls}
+        aria-label={`Encombrement de ${item.name || "l'objet"}`}
+        className={cn(selectCls, "w-14 shrink-0 px-1 text-center")}
       >
-        <option value={0}>petty (0)</option>
-        <option value={1}>normal (1)</option>
-        <option value={2}>lourd (2)</option>
-      </select>
-      <select
-        defaultValue={item.kind}
-        onChange={(e) =>
-          save(k("kind"), e.target.value, () => updateItem(item.id, { kind: e.target.value }))
-        }
-        aria-label="Type"
-        className={selectCls}
-      >
-        {KINDS.map((kind) => (
-          <option key={kind} value={kind}>
-            {kind}
+        {ENCOMBREMENT.map((e) => (
+          <option key={e.value} value={e.value}>
+            {e.value}
           </option>
         ))}
       </select>
-      <Input
-        defaultValue={item.degats ?? ""}
-        onBlur={(e) =>
-          save(k("degats"), e.target.value, () =>
-            updateItem(item.id, { degats: e.target.value || null }),
-          )
-        }
-        placeholder="dégâts"
-        className="w-20 h-9"
-      />
-      <Input
-        defaultValue={item.description}
-        onBlur={(e) =>
-          save(k("description"), e.target.value, () =>
-            updateItem(item.id, { description: e.target.value }),
-          )
-        }
-        placeholder="description"
-        className="flex-1 min-w-32 h-9"
-      />
       <DeleteItemButton item={item} />
-    </div>
+    </>
   );
 }
 
-function AddItemForm({ characterId }: { characterId: string }) {
+function AddItemForm({ characterId, disabled }: { characterId: string; disabled: boolean }) {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    const name = String(data.get("name") ?? "").trim();
+    const name = String(data.get("itemName") ?? "").trim();
     if (!name) return;
     await addItem(characterId, {
       name,
@@ -141,24 +136,42 @@ function AddItemForm({ characterId }: { characterId: string }) {
     });
     form.reset();
   }
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2 pt-3 text-sm">
-      <Input name="name" placeholder="Nouvel objet" className="flex-1 min-w-32 h-9" />
-      <select name="slots" defaultValue={1} aria-label="Encombrement" className={selectCls}>
-        <option value={0}>petty (0)</option>
-        <option value={1}>normal (1)</option>
-        <option value={2}>lourd (2)</option>
-      </select>
-      <select name="kind" defaultValue="equipement" aria-label="Type" className={selectCls}>
-        {KINDS.map((k) => (
-          <option key={k} value={k}>
-            {k}
-          </option>
-        ))}
-      </select>
-      <Button type="submit" size="sm">
+    <form onSubmit={onSubmit} className="mt-3 space-y-2 border-t border-line/70 pt-3">
+      <Input
+        {...NO_AUTOFILL}
+        name="itemName"
+        placeholder="Nouvel objet"
+        aria-label="Nom du nouvel objet"
+        className="h-10"
+      />
+      {/* Deux sélecteurs côte à côte, le bouton sur sa propre ligne : à 390 px,
+          les trois sur un rang tronquaient « Normal — 1 ligne » en « 1 lign ». */}
+      <div className="grid grid-cols-2 gap-2">
+        <select name="slots" defaultValue={1} aria-label="Encombrement" className={cn(selectCls, "h-11 min-w-0")}>
+          {ENCOMBREMENT.map((e) => (
+            <option key={e.value} value={e.value}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+        <select name="kind" defaultValue="equipement" aria-label="Type" className={cn(selectCls, "h-11 min-w-0")}>
+          {KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {kind}
+            </option>
+          ))}
+        </select>
+      </div>
+      <Button type="submit" size="lg" className="h-11 w-full sm:w-auto" disabled={disabled}>
         <Plus /> Ajouter
       </Button>
+      {disabled && (
+        <p className="text-xs text-muted-foreground">
+          Plus aucune ligne libre. Retirez un objet ou de la fatigue pour faire de la place.
+        </p>
+      )}
     </form>
   );
 }
@@ -167,15 +180,18 @@ export function InventoryEditor({
   items,
   characterId,
   fatigue,
+  onFatigueChange,
 }: {
   items: Item[];
   characterId: string;
   fatigue: number;
+  onFatigueChange: (n: number) => void;
 }) {
   const used = usedSlots(items, fatigue);
-  const over = isOverloaded(items, fatigue);
+  const full = isFull(items, fatigue);
   const petty = pettyItems(items);
-  const slotted = slottedItems(items);
+  const lines = inventoryLines(slottedItems(items), fatigue);
+  const fatMax = maxFatigue(items);
 
   const save = useFieldSave(
     Object.fromEntries(
@@ -190,38 +206,120 @@ export function InventoryEditor({
   );
 
   return (
-    <section className="rounded-lg border border-line bg-card/60 p-3 sm:p-4 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-lg border border-line bg-card/60 p-3 sm:p-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-cairn text-xl">Inventaire</h2>
-        <div className="flex items-center gap-2 text-sm">
-          <span className={over ? "text-destructive font-semibold" : "text-muted-foreground"}>
-            {used} / {MAX_SLOTS} slots{fatigue > 0 ? ` (dont ${fatigue} fatigue)` : ""}
+        <span
+          className={cn("text-sm tabular-nums", full ? "font-semibold text-destructive" : "text-muted-foreground")}
+        >
+          {used} / {MAX_SLOTS}
+          {fatigue > 0 ? ` · dont ${fatigue} de fatigue` : ""}
+        </span>
+      </div>
+
+      {/* Les dix lignes de la fiche, et la colonne de pastilles de Fatigue en
+          regard — c'est le dispositif du papier. Une pastille et sa ligne font
+          la même hauteur, sinon la correspondance ne se lit plus. */}
+      <div className="flex gap-2">
+        <ul className="min-w-0 flex-1">
+          {lines.map((l) => (
+            <li
+              key={l.line}
+              className={cn(
+                "flex h-11 items-center gap-1 border-b border-line/60",
+                l.kind === "span" && "border-dashed",
+              )}
+            >
+              <span className="w-4 shrink-0 text-right text-[0.7rem] tabular-nums text-muted-foreground">
+                {l.line}
+              </span>
+              {l.kind === "item" && <ItemLine item={l.item} save={save} />}
+              {l.kind === "span" && (
+                <span className="truncate pl-1 text-sm text-muted-foreground">
+                  ↳ {l.item.name || "objet"} <span className="text-xs">· encombrant</span>
+                </span>
+              )}
+              {l.kind === "fat" && (
+                <span className="pl-1 text-sm font-medium text-destructive">
+                  Fatigue
+                  <span className="ml-1.5 text-xs font-normal opacity-80">
+                    jusqu&apos;au prochain repos
+                  </span>
+                </span>
+              )}
+              {l.kind === "free" && <span className="pl-1 text-sm text-muted-foreground">—</span>}
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex shrink-0 gap-1 border-l border-line pl-2">
+          <span
+            className="self-center text-[0.66rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+            style={{ writingMode: "vertical-rl" }}
+            aria-hidden
+          >
+            Fatigue
           </span>
-          {over && <Badge variant="destructive">Surchargé</Badge>}
+          <ul>
+            {lines.map((l) => {
+              const on = l.kind === "fat";
+              // Cliquer la pastille de la ligne n amène la fatigue à couvrir
+              // depuis le bas jusqu'à n ; recliquer la dernière prise la retire.
+              const target = on ? MAX_SLOTS - l.line : MAX_SLOTS - l.line + 1;
+              return (
+                <li key={l.line} className="grid h-11 place-items-center">
+                  {/* Le bouton occupe toute la hauteur de sa ligne ; la pastille
+                      n'est que son dessin. Poser de la fatigue est un geste de
+                      partie : viser un disque de 20 px sur un téléphone posé sur
+                      la table ne tient pas, alors que 44 px se touche au pouce. */}
+                  <button
+                    type="button"
+                    onClick={() => onFatigueChange(Math.min(target, fatMax))}
+                    aria-label={
+                      on
+                        ? `Fatigue sur la ligne ${l.line} — prise, retirer`
+                        : `Ligne ${l.line} — poser de la fatigue jusqu'ici`
+                    }
+                    aria-pressed={on}
+                    className="group grid size-11 place-items-center rounded-full"
+                  >
+                    <span
+                      className={cn(
+                        "size-5 rounded-full border transition-colors",
+                        on
+                          ? "border-destructive bg-destructive"
+                          : "border-input group-hover:border-destructive/60",
+                      )}
+                    />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
 
-      <div>
-        <h3 className="text-xs uppercase tracking-wider font-semibold text-muted-foreground mt-2">
-          Inventaire (1-10)
-        </h3>
-        {slotted.length === 0 && <p className="text-sm text-muted-foreground">Vide.</p>}
-        {slotted.map((item) => (
-          <ItemRow key={item.id} item={item} save={save} />
-        ))}
-      </div>
+      <AddItemForm characterId={characterId} disabled={full} />
 
-      <div>
-        <h3 className="text-xs uppercase tracking-wider font-semibold text-muted-foreground mt-2">
-          Petits Objets
+      <div className="mt-4 border-t border-line/70 pt-3">
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Petits Objets · aucune ligne
         </h3>
-        {petty.length === 0 && <p className="text-sm text-muted-foreground">Vide.</p>}
-        {petty.map((item) => (
-          <ItemRow key={item.id} item={item} save={save} />
-        ))}
+        {petty.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Aucun. Un petit objet n&apos;occupe pas de ligne : ajoutez-en un en choisissant
+            « Petit objet » comme encombrement.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line/60">
+            {petty.map((item) => (
+              <li key={item.id} className="flex h-11 items-center gap-1">
+                <ItemLine item={item} save={save} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      <AddItemForm characterId={characterId} />
     </section>
   );
 }

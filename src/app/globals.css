@@ -38,8 +38,15 @@
   --accent: #e0d4b2;              /* survol chaud */
   --accent-foreground: #221d15;
   --destructive: #8a3a2b;         /* rouille = destructif */
-  --border: #b9ac8a;              /* line */
-  --input: #b9ac8a;               /* line */
+  /* Bordures de contrôles remontées de #b9ac8a à #8d7d55. L'ancien ton ne
+     donnait que 1,87:1 sur une carte (#f0ead9), sous le minimum WCAG de 3:1 pour
+     la limite d'un composant interactif. Valeur choisie APRÈS mesure dans la
+     page, pas au jugé : #9a8a63, essayé d'abord, plafonnait à 2,82:1 — encore
+     sous le seuil. #8d7d55 mesure 3,36:1 sur carte et 3,09:1 sur le fond de page.
+     Ça ne concerne QUE les contrôles : `--color-line` reste le filet décoratif,
+     sans seuil à tenir, et garde la finesse du parchemin. */
+  --border: #8d7d55;
+  --input: #8d7d55;
   --ring: #8a3a2b;                /* rouille = focus */
 
   --chart-1: #8a3a2b;
@@ -81,13 +88,31 @@
     letter-spacing: 0.01em;
   }
 
+  /* Pleine opacité, pas 75 % : le mélange avec du transparent tombait à ~2,8:1
+     sur le fond de page et ~3,0:1 sur une carte, sous les 4,5:1 exigés pour du
+     texte. `--muted-foreground` seul mesure 4,87:1. Et ici les placeholders
+     portent parfois le seul libellé visible (lignes d'inventaire). */
   ::placeholder {
-    color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+    color: var(--muted-foreground);
   }
 
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+
+  /* Les champs numériques de la fiche sont étroits par nécessité — quatre boîtes
+     FOR/DEX/VOL/PV sur 390 px de large. Les flèches natives y prenaient la place
+     du chiffre : mesuré, « 10 » s'affichait « 1( ». On les retire, les boutons
+     ± de la fiche font déjà ce travail, en cible 44. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
   }
 
   /* tw-animate-css n'embarque aucun garde-fou : sans ceci, les entrées

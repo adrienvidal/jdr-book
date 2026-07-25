@@ -17,8 +17,14 @@ export async function listCharacters() {
   return prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
 }
 
+// L'ordre des objets détermine leur ligne d'inventaire (1 à 10), donc il ne peut
+// pas être laissé au hasard du moteur : `id` est un cuid, monotone à la création,
+// ce qui donne un ordre stable et chronologique sans colonne supplémentaire.
 export async function getCharacter(id: string) {
-  return prisma.character.findUnique({ where: { id }, include: { items: true } });
+  return prisma.character.findUnique({
+    where: { id },
+    include: { items: { orderBy: { id: "asc" } } },
+  });
 }
 
 export async function createCharacter(name: string): Promise<string> {
@@ -29,7 +35,9 @@ export async function createCharacter(name: string): Promise<string> {
 }
 
 export async function createCharacterForm(formData: FormData): Promise<void> {
-  const id = await createCharacter(String(formData.get("name") ?? ""));
+  // `characterName` et non `name` : les gestionnaires de mots de passe
+  // proposent « Contact Info » sur tout champ nommé `name`.
+  const id = await createCharacter(String(formData.get("characterName") ?? ""));
   redirect(`/character/${id}`);
 }
 
