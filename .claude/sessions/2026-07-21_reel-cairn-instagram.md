@@ -28,7 +28,6 @@ But : produire une story/reel Instagram présentant l'app **Cairn**, à montrer 
 - Ancien projet HyperFrames (mockup) toujours dans `videos/story-cairn/` (compositions, index.html) — non utilisé pour le livrable final.
 
 ## Reste à faire
-- **Musique** : à choisir dans Instagram au post. Reco donnée : **épique-cinématique** (colle à l'ambiance ; ex. « Enemy » Imagine Dragons × JID) ou **phonk/versus** (colle au roster). Non tranché. Caler le drop sur l'arrivée du Game Master (~5 s). Attention bibliothèque limitée sur compte pro/business.
 - **Verrouillage** non formalisé : Adrien peut encore vouloir des retouches (durée ~38 s jugée un peu longue — option : réduire fiche/MJ ou GM à 4 s).
 
 ## Blockers

@@ -407,9 +407,10 @@ Poussé sur `origin/main` (`17a14a9..9a3f9d1`, 2 commits).
 ## Reste à faire (report — voir aussi les « Reste à faire » des temps précédents)
 - **`AUTH_SECRET` sur Vercel** (Production) + redéploiement — toujours ouvert depuis le matin.
 - **Limitation de tentatives sur `loginAppAction`** — toujours ouvert.
-- **Contrôle sur téléphone réel** (Adrien) : cérémonie ~7 s (agréable la 1re fois, à juger à la 10e) ; **niveau du son** des vidéos d'ouverture (mesuré modéré, mais à valider à l'oreille sur un vrai appareil) ; netteté générale.
 - **Vraie paire desk nette** si un jour souhaité : image au cadrage exact de la vidéo (aujourd'hui la base est une frame vidéo). Sources `docs/landing-desk.*` et `landing-desk2.*` obsolètes.
-- Optionnels traînants : manifest PWA, `autoComplete` sur la modale, vignettes animées `/mj`, bascule vidéos vers bucket Supabase.
+- Optionnels traînants : `autoComplete` sur la modale, vignettes animées `/mj`, bascule vidéos vers bucket Supabase.
+
+**Clos par Adrien le 2026-07-25, ne pas ressortir** (les temps précédents de ce fichier les mentionnent encore, c'est du journal) : contrôles terrain sur téléphone réel (netteté, son, landing éclaircie, durée de la cérémonie) ; **manifest PWA + icônes**.
 - Devant : Lot 3 (session live / dés), Lot 4 (prépa MJ), Lot 5 (compendium SRD).
 
 ## Blockers
