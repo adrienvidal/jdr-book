@@ -62,10 +62,26 @@ Tout est **poussé sur `origin/main`** (`87f2b69..0cb2528`, 7 commits dont un d'
 
 Mobile revérifié à 390 px après chaque passe : même ordre de blocs, dérive des pastilles de fatigue toujours **0 px**, aucun débordement. Bascule à 1023 px vérifiée.
 
+### Dernière passe — le 320 px
+`e6315fa` **La ligne d'inventaire s'édite dans une modale.** À 320 px, le champ du nom mesurait **22 px, deux caractères** : la ligne fait 174 px dont 136 pris par le numéro, les deux sélecteurs et la croix. Ce n'était pas un réglage à ajuster, il ne restait physiquement rien.
+
+La ligne redevient lisible plutôt qu'éditable — `1 · Cotte de mailles · D8` — et la toucher ouvre une modale (nom, dé en rangée de boutons 49×44, encombrement, retrait). Même motif que les quatre stats. Appliqué **à toutes les largeurs** : viser un champ de 92 px n'était pas confortable à 390 non plus.
+
+La modale seule ne suffisait pas (74 px, « Cotte de mailles » tronquait encore). Deux redondances retirées sous 640 px l'ont complétée : la colonne « Emp. », qu'un objet encombrant montre déjà en occupant deux lignes dont une « ↳ », et le libellé vertical « FATIGUE », chaque pastille gardant son nom accessible. Les sélecteurs du formulaire d'ajout s'empilent aussi — à 320, deux sur un rang tronquaient encore « Normal — 1 ligne ».
+
+| Nom de l'objet | Avant | Après |
+|---|---|---|
+| 320 px | **22 px** | **126 px** |
+| 390 px | 92 px | **196 px** |
+| 1440 px | 368 px | **420 px** |
+
+Sans troncature aux trois largeurs. `ItemLine` devient `PettyLine`, sa branche « dé » étant morte.
+
 ## Reste à faire
 - **Lâcher un objet quand la fatigue arrive sans place libre.** Le SRD veut que le PJ lâche un objet ; aujourd'hui le bouton se bloque. Parcours à concevoir (quel objet, qui choisit).
 - **Réordonner les objets** dans les dix lignes : l'ordre est celui de création (`id` cuid), non modifiable. Demanderait une colonne `position`.
 - **Le champ `sorts`** subsiste en texte libre dans le bloc Magie, à côté de la liste des grimoires. À trancher : le garder ou tout faire passer par les grimoires.
+- **Deux motifs d'édition coexistent dans la carte Inventaire** : modale pour les dix lignes numérotées, édition en ligne pour les petits objets. Assumé — les contraintes de place sont réellement différentes — mais à revoir si l'incohérence gêne à l'usage.
 - **Vide en bas de colonne droite sur desktop.** Le risque annoncé de la piste A1 : sur une fiche peu remplie, la colonne droite s'arrête bien avant la gauche. A3 (colonne collante) était la parade, écartée pour l'instant.
 - **La branche `dev`** existe encore et pointe au même endroit que `main` — à supprimer si elle n'a plus d'usage.
 - **Archivage** : quatre sessions à la racine alors que la règle en garde trois. `2026-07-19_mvp-cairn-socle-fiches.md` est la candidate. **Non fait, en attente du feu vert d'Adrien** ; ses « Reste à faire » ouverts devront d'abord être reportés dans `.claude/sessions/reste-a-faire.md`, qui n'existe pas encore.
@@ -73,7 +89,7 @@ Mobile revérifié à 390 px après chaque passe : même ordre de blocs, dérive
 - Devant : Lot 3 (session live / dés), Lot 4 (prépa MJ), Lot 5 (compendium SRD).
 
 ## Blockers
-- Aucun. `main` = `origin/main` = `0cb2528`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
+- Aucun. `main` = `origin/main` = `e6315fa`, arbre propre. `tsc` propre, 21/21 tests, `next build` OK.
 
 ## Décisions
 - **La fiche papier prime sur le SRD** quand les deux divergent (PV vs PC, liste plate vs zones). Le SRD ne sert qu'à ce que la fiche ne peut pas écrire faute de place.
@@ -87,6 +103,8 @@ Mobile revérifié à 390 px après chaque passe : même ordre de blocs, dérive
 - **La fiche s'élargit à 1152 px sur grand écran, et les conteneurs internes du hero suivent.** Sans ça, « Accueil » et le nom restaient calés sur 896 pendant que les colonnes descendaient à 1152. C'est à la lisière du « hero intouchable » : sa hauteur, son cadrage, ses bandes floutées et ses commandes ne bougent pas, seule sa mesure horizontale suit. Mesuré : nom, « Accueil » et boîte FOR démarrent tous à 168 px. **Réversible** si Adrien préfère le strict statu quo.
 - **Un stat s'ajuste dans une modale, pas en ligne.** Coût assumé : un toucher de plus pour les PV, qui changent à chaque échange — un raccourci ± à côté des boîtes reste possible en cinq lignes.
 - **Les rangées des petits objets peuvent grandir**, contrairement aux dix lignes numérotées : elles n'ont pas de colonne de fatigue à suivre. C'est ce qui autorise l'empilement nom/note sur téléphone.
+- **Un objet de l'inventaire s'édite dans une modale, à toutes les largeurs.** La ligne ne porte plus que de la lecture. Troisième application du même motif après les stats — c'est devenu la convention de la fiche pour tout ce qui est trop étroit pour être édité en place.
+- **Les petits objets gardent l'édition en ligne** : sans numéro ni colonne de fatigue à côté, leurs rangées s'empilent sur téléphone et la place ne manque pas.
 - **Les champs de la fiche sont exclus de l'autofill** (`src/lib/no-autofill.ts` + champs renommés `itemName`/`characterName`). Le champ mot de passe de la landing est délibérément laissé ouvert aux gestionnaires.
 
 ## Leçons de méthode
@@ -97,4 +115,6 @@ Mobile revérifié à 390 px après chaque passe : même ordre de blocs, dérive
 - **Un contrôle répété par rafales ne peut pas écrire à chaque clic.** Une modale à ± se manipule par salves — perdre trois PV, c'est trois touchers en une seconde. Une écriture par clic les faisait se marcher dessus : un « −1 » suivi d'un « +1 » laissait la base à 9 pendant que l'écran affichait 10. Affichage instantané, écriture après 400 ms de silence avec la valeur d'arrivée.
 - **Un placeholder n'est pas un libellé.** Chaque fois qu'un champ libre est devenu un select ou qu'une colonne s'est ajoutée, le libellé a disparu avec le placeholder. Il a fallu un en-tête de colonnes — deux fois, au même endroit.
 - **Les popups des gestionnaires de mots de passe se règlent par le nom du champ**, pas par `autocomplete="off"` que Chrome ignore et que les extensions ne regardent pas. Bitwarden proposait « Contact Info » parce que le champ s'appelait `name`.
+- **Quand un champ n'a plus la place, ce n'est plus un problème de réglage.** À 320 px, aucune répartition de largeurs ne sauvait un nom d'objet : 136 des 174 px de la ligne étaient déjà pris. Il fallait sortir les contrôles de la ligne, pas les rétrécir encore. Le signe : trois passes de resserrage successives qui gagnaient 10 px chacune.
+- **Ce qui est déjà visible ailleurs peut céder sa place.** L'encombrement se lit dans la structure (deux lignes dont une « ↳ ») et le libellé « Fatigue » vit dans les `aria-label` des pastilles. Retirer ces deux redondances sous 640 px a rendu 52 px au nom — plus que n'importe quel ajustement de largeur.
 - **Chercher l'artefact réel du client avant de chercher la doc officielle.** Deuxième formulation de la même leçon : la fiche `docs/cairn_fdp_fr.png` a tranché deux points où le SRD m'avait fait diverger.
