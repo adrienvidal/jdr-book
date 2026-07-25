@@ -90,22 +90,66 @@ function DeleteItemButton({ item }: { item: Item }) {
   );
 }
 
-/** Une ligne portant un objet : nom, dégâts, encombrement, retrait. */
-function ItemLine({ item, save }: { item: Item; save: ReturnType<typeof useFieldSave> }) {
+/**
+ * Une ligne d'objet : nom, puis le dé d'attaque (inventaire) ou une note libre
+ * (petits objets), puis l'encombrement et le retrait.
+ *
+ * Un petit objet n'occupe aucune ligne et ne sert donc jamais à frapper : un dé
+ * d'attaque n'y a pas de sens. Ce qu'on veut noter à côté d'un caillou magique,
+ * c'est ce qu'il fait — d'où une note libre à la place du sélecteur.
+ */
+function ItemLine({
+  item,
+  save,
+  petty = false,
+}: {
+  item: Item;
+  save: ReturnType<typeof useFieldSave>;
+  petty?: boolean;
+}) {
   const k = (field: string) => `${item.id}.${field}`;
   return (
     <>
-      <Input
-        {...NO_AUTOFILL}
-        defaultValue={item.name}
-        onBlur={(e) => save(k("name"), e.target.value, () => updateItem(item.id, { name: e.target.value }))}
-        aria-label={`Nom de l'objet ligne ${item.name || ""}`}
-        className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
-      />
-      {/* Une valeur déjà en base qui ne fait pas partie des trois (« 1d6 » saisi
+      {/* Sur un téléphone, un nom et sa note ne tiennent pas côte à côte : mesuré,
+          « Caillou magique » se coupait à « Caillou magiq ». Ils s'empilent donc
+          sous 640 px. Le bloc des petits objets n'a pas de colonne de fatigue à
+          suivre — contrairement aux dix lignes, ses rangées peuvent grandir. */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1",
+          petty ? "flex-col gap-0 sm:flex-row sm:items-center sm:gap-1" : "items-center",
+        )}
+      >
+        <Input
+          {...NO_AUTOFILL}
+          defaultValue={item.name}
+          onBlur={(e) => save(k("name"), e.target.value, () => updateItem(item.id, { name: e.target.value }))}
+          aria-label={`Nom de l'objet ligne ${item.name || ""}`}
+          className={cn(
+            "h-9 min-w-0 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0",
+            petty ? "sm:flex-[2]" : "flex-1",
+          )}
+        />
+        {petty && (
+          <Input
+            {...NO_AUTOFILL}
+            defaultValue={item.description}
+            onBlur={(e) =>
+              save(k("description"), e.target.value, () =>
+                updateItem(item.id, { description: e.target.value }),
+              )
+            }
+            placeholder="note libre"
+            aria-label={`Note sur ${item.name || "l'objet"}`}
+            className="h-8 min-w-0 border-0 bg-transparent px-1 text-sm text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:text-foreground sm:h-9 sm:flex-[3]"
+          />
+        )}
+      </div>
+      {/* Une valeur déjà en base qui ne fait pas partie de la liste (« 1d6 » saisi
           à la main du temps où c'était un champ libre) reste offerte : sans ça,
           le select afficherait la première option et l'écraserait au premier
           enregistrement. */}
+      {!petty && (
       <select
         defaultValue={item.degats ?? ""}
         onChange={(e) =>
@@ -126,6 +170,7 @@ function ItemLine({ item, save }: { item: Item; save: ReturnType<typeof useField
           <option value={item.degats}>{item.degats}</option>
         )}
       </select>
+      )}
       <select
         defaultValue={item.slots}
         onChange={(e) =>
@@ -351,13 +396,24 @@ export function InventoryEditor({
             « Petit objet » comme encombrement.
           </p>
         ) : (
-          <ul className="divide-y divide-line/60">
-            {petty.map((item) => (
-              <li key={item.id} className="flex h-11 items-center gap-1">
-                <ItemLine item={item} save={save} />
-              </li>
-            ))}
-          </ul>
+          <>
+            {/* Mêmes largeurs que les lignes en dessous : sans en-tête, la colonne
+                de note n'aurait pour libellé que son placeholder, qui disparaît
+                dès qu'on écrit. */}
+            <div className="hidden h-6 items-end gap-1 text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground sm:flex">
+              <span className="min-w-0 flex-[2] px-1">Objet</span>
+              <span className="min-w-0 flex-[3] px-1">Note</span>
+              <span className="w-9 shrink-0 text-center">Emp.</span>
+              <span className="size-10 shrink-0" aria-hidden />
+            </div>
+            <ul className="divide-y divide-line/60">
+              {petty.map((item) => (
+                <li key={item.id} className="flex items-center gap-1 py-1 sm:h-11 sm:py-0">
+                  <ItemLine item={item} save={save} petty />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </section>
