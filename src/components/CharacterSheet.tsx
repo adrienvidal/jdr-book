@@ -100,7 +100,14 @@ function StatBox({
   );
 }
 
-/** La modale d'ajustement d'un stat : ± en grand, et le max en dessous. */
+/**
+ * La modale d'ajustement d'une valeur chiffrée de la fiche.
+ *
+ * Sert aux quatre stats, à l'Armure et aux Sous. Ce qui change d'une valeur à
+ * l'autre : la présence d'un maximum éditable (les stats en ont un, l'Armure a
+ * un plafond de règle, les Sous n'en ont pas), et la saisie directe — on gagne
+ * 137 sous d'un coup, on ne les compte pas au bouton.
+ */
 function StatDialog({
   open,
   onOpenChange,
@@ -111,23 +118,31 @@ function StatDialog({
   onMax,
   locked,
   lockedNote,
+  note,
+  saisieDirecte = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   label: string;
   value: number;
-  max: number;
+  /** Absent = pas de plafond (les Sous). */
+  max?: number;
   onValue: (n: number) => void;
-  onMax: (n: number) => void;
+  /** Absent = le maximum n'est pas éditable (Armure, Sous). */
+  onMax?: (n: number) => void;
   locked?: boolean;
   lockedNote?: string;
+  note?: string;
+  saisieDirecte?: boolean;
 }) {
+  const plafond = max ?? Number.MAX_SAFE_INTEGER;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs">
         <DialogTitle className="font-cairn text-2xl">{label}</DialogTitle>
         <DialogDescription className="sr-only">
-          Ajuster {label} : {value} sur {max}.
+          Ajuster {label} : {value}
+          {max !== undefined ? ` sur ${max}` : ""}.
         </DialogDescription>
 
         <div className="flex items-center justify-between gap-3">
@@ -151,7 +166,7 @@ function StatDialog({
             size="icon-lg"
             className="size-14 [&_svg]:size-6"
             onClick={() => onValue(value + 1)}
-            disabled={locked || value >= max}
+            disabled={locked || value >= plafond}
             aria-label={`Ajouter un point de ${label}`}
           >
             <Plus />
@@ -164,12 +179,58 @@ function StatDialog({
           </p>
         )}
 
-        <label className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
-          <span className="text-sm text-muted-foreground">Maximum</span>
-          <NumField value={max} onChange={onMax} label={`${label} maximum`} className="w-16 h-10" />
-        </label>
+        {saisieDirecte && (
+          <label className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
+            <span className="text-sm text-muted-foreground">Valeur exacte</span>
+            <NumField
+              value={value}
+              onChange={onValue}
+              label={`${label}, valeur exacte`}
+              max={max}
+              className="h-10 w-24"
+            />
+          </label>
+        )}
+
+        {onMax && (
+          <label className="flex items-center justify-between gap-3 border-t border-line/70 pt-3">
+            <span className="text-sm text-muted-foreground">Maximum</span>
+            <NumField value={max ?? 0} onChange={onMax} label={`${label} maximum`} className="h-10 w-16" />
+          </label>
+        )}
+
+        {note && (
+          <p className="border-t border-line/70 pt-3 text-xs text-muted-foreground">{note}</p>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Un des deux cercles de la fiche : Armure, Sous. Toucher ouvre sa modale. */
+function DialBox({
+  label,
+  value,
+  suffixe,
+  onOpen,
+}: {
+  label: string;
+  value: number;
+  suffixe?: string;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${label} : ${value}${suffixe ?? ""} — ajuster`}
+      className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg border border-input px-3 transition-colors hover:bg-accent"
+    >
+      <span className="font-cairn">{label}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-full border border-input text-sm font-semibold tabular-nums">
+        {value}
+      </span>
+    </button>
   );
 }
 
@@ -279,7 +340,10 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
     pv: character.pv,
     pvMax: character.pvMax,
   });
+  const [armure, setArmure] = useState(character.armure);
+  const [sous, setSous] = useState(character.sous);
   const [ouverte, setOuverte] = useState<StatKey | null>(null);
+  const [ouvertCercle, setOuvertCercle] = useState<"armure" | "sous" | null>(null);
 
   const save = useFieldSave({
     name: character.name,
@@ -344,6 +408,19 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
     // Rabaisser le max sous la valeur courante rabaisse aussi la valeur, sinon
     // la fiche afficherait « 12 / 8 ».
     if (stats[key] > m) persisteApresRafale(key, m);
+  }
+
+  function changeArmure(n: number) {
+    const v = Math.max(0, Math.min(ARMURE_MAX, n));
+    setArmure(v);
+    persisteApresRafale("armure", v);
+  }
+
+  // Pas de plafond : on peut trouver un trésor. Le plancher reste à zéro.
+  function changeSous(n: number) {
+    const v = Math.max(0, n);
+    setSous(v);
+    persisteApresRafale("sous", v);
   }
 
   function toggleEpuise() {
@@ -514,28 +591,31 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
           </button>
         </div>
 
-        {/* Les deux cercles de la fiche */}
+        {/* Les deux cercles de la fiche. Même motif que les quatre boîtes :
+            l'affichage sur la fiche, l'ajustement dans la modale. */}
         <div className="flex gap-2">
-          <label className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg border border-input px-3">
-            <span className="font-cairn">Armure</span>
-            <NumField
-              value={character.armure}
-              onChange={(n) => saveField("armure", n)}
-              label="Armure"
-              max={ARMURE_MAX}
-              className="w-12"
-            />
-          </label>
-          <label className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-lg border border-input px-3">
-            <span className="font-cairn">Sous</span>
-            <NumField
-              value={character.sous}
-              onChange={(n) => saveField("sous", n)}
-              label="Sous"
-              className="w-16"
-            />
-          </label>
+          <DialBox label="Armure" value={armure} suffixe={` sur ${ARMURE_MAX}`} onOpen={() => setOuvertCercle("armure")} />
+          <DialBox label="Sous" value={sous} onOpen={() => setOuvertCercle("sous")} />
         </div>
+
+        <StatDialog
+          open={ouvertCercle === "armure"}
+          onOpenChange={(o) => setOuvertCercle(o ? "armure" : null)}
+          label="Armure"
+          value={armure}
+          max={ARMURE_MAX}
+          onValue={changeArmure}
+          note="Personne ne peut avoir plus de 3 points d'Armure. Un bouclier ou une armure ne compte que porté."
+        />
+        <StatDialog
+          open={ouvertCercle === "sous"}
+          onOpenChange={(o) => setOuvertCercle(o ? "sous" : null)}
+          label="Sous"
+          value={sous}
+          onValue={changeSous}
+          saisieDirecte
+          note="Une bourse de moins de 100 pièces est un petit objet : elle n'occupe aucune ligne d'inventaire."
+        />
         </div>
 
         {plein && (
