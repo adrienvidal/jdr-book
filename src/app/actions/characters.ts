@@ -58,14 +58,17 @@ export async function deleteCharacter(id: string): Promise<void> {
 export async function addItem(characterId: string, data: ItemInput): Promise<void> {
   await prisma.item.create({ data: { characterId, ...data } });
   revalidatePath(`/character/${characterId}`);
+  revalidatePath("/mj"); // slots, potions et rations y sont comptés
 }
 
 export async function updateItem(id: string, data: Partial<ItemInput>): Promise<void> {
   const item = await prisma.item.update({ where: { id }, data });
   revalidatePath(`/character/${item.characterId}`);
+  revalidatePath("/mj");
 }
 
 export async function deleteItem(id: string): Promise<void> {
   const item = await prisma.item.delete({ where: { id } });
   revalidatePath(`/character/${item.characterId}`);
+  revalidatePath("/mj");
 }

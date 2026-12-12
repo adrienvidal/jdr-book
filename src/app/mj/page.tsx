@@ -5,7 +5,7 @@ import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
 import { uploadMjPortrait } from "@/app/actions/upload";
-import { usedSlots } from "@/lib/inventory";
+import { totalPotions, totalRepas, usedSlots } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { ANIMATED_MJ_PORTRAITS } from "@/lib/animated-portraits";
@@ -137,6 +137,8 @@ export default async function MjPage() {
                     <th className="font-medium">VOL</th>
                     <th className="font-medium">Armure</th>
                     <th className="font-medium">Sous</th>
+                    <th className="font-medium">Potions</th>
+                    <th className="font-medium">Rations</th>
                     <th className="font-medium">État</th>
                     <th className="font-medium">Slots</th>
                   </tr>
@@ -175,6 +177,8 @@ export default async function MjPage() {
                       <td className="tabular-nums">{c.vol}</td>
                       <td className="tabular-nums">{c.armure}</td>
                       <td className="tabular-nums">{c.sous}</td>
+                      <td className="tabular-nums">{orTiret(totalPotions(c.items))}</td>
+                      <td className="tabular-nums">{orTiret(totalRepas(c.items))}</td>
                       <td>
                         {c.epuise ? (
                           <Badge variant="destructive">Épuisé</Badge>
@@ -220,6 +224,8 @@ export default async function MjPage() {
                     <Stat label="VOL" value={c.vol} />
                     <Stat label="Armure" value={c.armure} />
                     <Stat label="Sous" value={c.sous} />
+                    <Stat label="Potions" value={orTiret(totalPotions(c.items))} />
+                    <Stat label="Rations" value={orTiret(totalRepas(c.items))} />
                   </dl>
                 </Card>
               ))}
@@ -232,6 +238,11 @@ export default async function MjPage() {
       </div>
     </main>
   );
+}
+
+/** Rien à compter : un tiret, pas un zéro qui se lit comme une valeur saisie. */
+function orTiret(n: number) {
+  return n > 0 ? n : <span className="text-muted-foreground">—</span>;
 }
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
