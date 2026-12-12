@@ -9,9 +9,10 @@ import { deleteCharacter, updateCharacter } from "@/app/actions/characters";
 import { uploadPortrait } from "@/app/actions/upload";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { InventoryEditor } from "@/components/InventoryEditor";
+import { PotionsCard } from "@/components/PotionsCard";
 import { PortraitUpload } from "@/components/PortraitUpload";
 import { ANIMATED_PORTRAITS } from "@/lib/animated-portraits";
-import { effectivePv, isFull, maxFatigue } from "@/lib/inventory";
+import { effectivePv, isFull, maxFatigue, potionItems } from "@/lib/inventory";
 import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
@@ -601,6 +602,8 @@ export function CharacterSheet({ character }: { character: CharacterWithItems })
           fatigue={fatigue}
           onFatigueChange={changeFatigue}
         />
+
+        <PotionsCard characterId={id} potions={potionItems(items)} />
         </div>
 
         <div className="space-y-4 sm:space-y-5">
