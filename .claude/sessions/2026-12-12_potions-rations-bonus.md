@@ -10,10 +10,10 @@
 - **Page MJ** : colonnes Potions et Rations (tableau et cartes mobiles), tiret quand rien. Les écritures d'objets revalident aussi `/mj`, page statique : avant, les Slots pouvaient y rester figés.
 - **Vérifié dans le navigateur** (build de prod local sur 3100, personnage de test créé puis supprimé) : rafale bonus +,+,+,− → `D8+2` persisté ; rafale −,− sur les repas → 1 persisté ; potions 3 et 0 persistées ; totaux MJ justes ; aucun débordement à 320/390/1440. Un défaut trouvé et corrigé : à 320 le nom d'une potion tombait à 63 px tronqué → il passe sur deux lignes, et la colonne de la croix n'existe que si une potion est vide.
 - 25/25 tests, `tsc` propre, `next build` OK. **Poussé sur `main` (`3f62807..6e2cb81`), déploiement Vercel réussi.**
+- **Vérifié en production** sur un personnage de test : `Hache D8+2`, `Rations 2 repas`, potion à 2, totaux MJ justes. Personnage supprimé ensuite.
 
 ## Reste à faire
 - **Reprendre les 4 bonus écrits dans les noms** (Hache (+2), Épée courte (+2), Arbalète légère (+1), Cimeterre elfique (+1)) : bonus dans son champ, nom nettoyé. Proposé, **en attente de l'accord d'Adrien** (touche les vraies fiches).
-- Cliquer une fois les parcours sur la prod (mot de passe requis).
 - Report des sessions précédentes, toujours ouverts : `AUTH_SECRET` sur Vercel ; limitation de tentatives sur `loginAppAction` ; colonnes `*Max` dormantes ; lâcher un objet quand la fatigue arrive sans place ; réordonner les objets ; champ `sorts` ; branche `dev` ; archivage de `2026-07-19_mvp-cairn-socle-fiches.md` (en attente du feu vert, backlog `reste-a-faire.md` à créer d'abord).
 
 ## Blockers
@@ -26,5 +26,6 @@
 - **Le formulaire d'ajout ne propose pas « potion »** : elle prendrait une ligne. On ajoute une potion depuis son encart.
 
 ## Leçons de méthode
+- **Supprimer en base sans passer par une action laisse `/mj` (page statique) en cache** : le personnage de test y restait affiché. Nettoyer par l'interface, ou par une action qui appelle `revalidatePath`.
 - **Après une migration, un `next dev` déjà lancé garde l'ancien client Prisma en mémoire** : l'écriture du nouveau champ échoue (`PrismaClientValidationError`) alors que le code est juste. Vérifier avec `next build` + `next start` sur un autre port plutôt que de conclure au bug.
 - **Lire l'usage réel avant la repasse** : la base a montré 4 bonus dans des noms, la seule friction sérieuse du premier jour.
