@@ -43,6 +43,9 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
     form.reset();
   }
 
+  // La colonne de la croix n'existe que si une potion est vide : à 320 px, ses
+  // 40 px réservés pour rien laissaient 63 px au nom, « Potion de soin » coupé.
+  const uneVide = potions.some((p) => valueOf(p) === 0);
   const total = totalPotions(potions.map((p) => ({ kind: "potion", uses: valueOf(p) })));
 
   return (
@@ -67,7 +70,9 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
             const nom = p.name || "potion";
             return (
               <li key={p.id} className="flex items-center gap-1.5 py-1.5">
-                <span className={cn("min-w-0 flex-1 truncate", v === 0 && "text-muted-foreground")} title={p.name}>
+                {/* Le nom passe sur deux lignes plutôt que d'être coupé : une
+                    rangée de potion peut grandir, rien n'est aligné sur elle. */}
+                <span className={cn("min-w-0 flex-1 break-words leading-tight", v === 0 && "text-muted-foreground")}>
                   {p.name || "Sans nom"}
                 </span>
                 <Button
@@ -112,7 +117,7 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
                     <X />
                   </Button>
                 ) : (
-                  <span className="size-10 shrink-0" aria-hidden />
+                  uneVide && <span className="size-10 shrink-0" aria-hidden />
                 )}
               </li>
             );
