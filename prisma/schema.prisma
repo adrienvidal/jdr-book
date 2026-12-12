@@ -43,6 +43,7 @@ model Item {
   slots       Int       @default(1)
   kind        String    @default("equipement")
   degats      String?
+  bonus       Int       @default(0)
   armorValue  Int?
   uses        Int?
   description String    @default("")

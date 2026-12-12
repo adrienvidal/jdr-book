@@ -8,6 +8,7 @@ export type ItemInput = {
   slots: number;
   kind: string;
   degats?: string | null;
+  bonus?: number;
   armorValue?: number | null;
   uses?: number | null;
   description?: string;
