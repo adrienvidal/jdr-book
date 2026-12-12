@@ -1,9 +1,14 @@
 "use client";
-import { Plus, Trash2, X } from "lucide-react";
+import { Minus, Plus, Trash2, X } from "lucide-react";
 import type { Item } from "@prisma/client";
 import { addItem, deleteItem, updateItem } from "@/app/actions/characters";
 import {
+  BONUS_MAX,
+  BONUS_MIN,
+  formatAttaque,
   inventoryLines,
+  isRationName,
+  RATION_REPAS,
   isFull,
   MAX_SLOTS,
   maxFatigue,
@@ -12,7 +17,7 @@ import {
   usedSlots,
 } from "@/lib/inventory";
 import { NO_AUTOFILL } from "@/lib/no-autofill";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -31,7 +36,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-const KINDS = ["arme", "armure", "equipement", "grimoire"];
+// Pas de « potion » ici : une potion a son encart et ne prend aucune ligne.
+const KINDS = ["arme", "armure", "equipement", "grimoire", "ration"];
 
 // Le dé qu'on lance pour attaquer avec cette arme : une hache est en D8, donc on
 // jette un dé à huit faces. Les quatre dés du SRD : fronde en d4, armes légères
@@ -94,6 +100,81 @@ function DeleteItemButton({ item }: { item: Item }) {
 }
 
 /**
+ * Un compteur −/+ de la modale : repas d'une ration, bonus d'une arme.
+ *
+ * Il se manipule par rafales, comme les stats : l'affichage suit chaque
+ * toucher, l'écriture part après 400 ms de silence avec la valeur d'arrivée.
+ * Sans ça, les allers-retours se marchent dessus et la base finit décalée.
+ */
+function Counter({
+  label,
+  value,
+  min,
+  max,
+  format = String,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  format?: (n: number) => string;
+  onCommit: (n: number) => void;
+}) {
+  const [v, setV] = useState(value);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const commit = useRef(onCommit);
+  useEffect(() => {
+    commit.current = onCommit;
+  });
+
+  function change(n: number) {
+    const next = Math.max(min, Math.min(max, n));
+    setV(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => commit.current(next), 400);
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">{label}</span>
+      <div className="flex items-center justify-between gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-lg"
+          className="size-14 [&_svg]:size-6"
+          onClick={() => change(v - 1)}
+          disabled={v <= min}
+          aria-label={`${label} : moins un`}
+        >
+          <Minus />
+        </Button>
+        <span
+          className={cn("font-cairn text-4xl leading-none tabular-nums", v === 0 && "text-muted-foreground")}
+          aria-live="polite"
+        >
+          {format(v)}
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-lg"
+          className="size-14 [&_svg]:size-6"
+          onClick={() => change(v + 1)}
+          disabled={v >= max}
+          aria-label={`${label} : plus un`}
+        >
+          <Plus />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+const formatBonus = (n: number) => (n === 0 ? "0" : formatAttaque(null, n));
+
+/**
  * La modale d'édition d'un objet de l'inventaire.
  *
  * Les contrôles ont quitté la ligne : à 320 px ils lui laissaient 22 px, soit
@@ -115,6 +196,8 @@ function ItemDialog({
   if (!item) return null;
   const k = (field: string) => `${item.id}.${field}`;
   const de = item.degats ?? "";
+  const ration = item.kind === "ration";
+  const repas = item.uses ?? 0;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -123,7 +206,9 @@ function ItemDialog({
           {ligne ? `Ligne ${ligne}` : "Objet"}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Modifier l&apos;objet de la ligne {ligne} : nom, dé d&apos;attaque, encombrement.
+          {ration
+            ? `Modifier la ration de la ligne ${ligne} : nom, repas restants, encombrement.`
+            : `Modifier l'objet de la ligne ${ligne} : nom, dé d'attaque, bonus, encombrement.`}
         </DialogDescription>
 
         <div className="space-y-1.5">
@@ -140,6 +225,24 @@ function ItemDialog({
           />
         </div>
 
+        {ration ? (
+          <div className="space-y-2">
+            <Counter
+              key={`${item.id}.uses`}
+              label="Repas restants"
+              value={repas}
+              min={0}
+              max={RATION_REPAS}
+              onCommit={(n) => save(k("uses"), n, () => updateItem(item.id, { uses: n }))}
+            />
+            <p className={cn("text-xs", repas === 0 ? "text-destructive" : "text-muted-foreground")}>
+              {repas === 0
+                ? "Ration vide. Elle pèse encore : retire-la pour libérer la ligne."
+                : `Une ration compte ${RATION_REPAS} repas. Elle occupe sa ligne jusqu'au retrait.`}
+            </p>
+          </div>
+        ) : (
+        <>
         <div className="space-y-1.5">
           <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Dé d&apos;attaque
@@ -165,6 +268,18 @@ function ItemDialog({
             ))}
           </div>
         </div>
+
+        <Counter
+          key={`${item.id}.bonus`}
+          label="Bonus"
+          value={item.bonus}
+          min={BONUS_MIN}
+          max={BONUS_MAX}
+          format={formatBonus}
+          onCommit={(n) => save(k("bonus"), n, () => updateItem(item.id, { bonus: n }))}
+        />
+        </>
+        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="edit-enc" className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
@@ -289,10 +404,13 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
     const data = new FormData(form);
     const name = String(data.get("itemName") ?? "").trim();
     if (!name) return;
+    // « Rations » saisi sans changer le type : on l'aurait laissé sans compteur.
+    const kind = isRationName(name) ? "ration" : String(data.get("kind") ?? "equipement");
     await addItem(characterId, {
       name,
       slots: Number(data.get("slots") ?? 1),
-      kind: String(data.get("kind") ?? "equipement"),
+      kind,
+      ...(kind === "ration" ? { uses: RATION_REPAS } : {}),
     });
     form.reset();
   }
@@ -366,6 +484,8 @@ export function InventoryEditor({
         [`${it.id}.slots`, it.slots],
         [`${it.id}.kind`, it.kind],
         [`${it.id}.degats`, it.degats ?? ""],
+        [`${it.id}.bonus`, it.bonus],
+        [`${it.id}.uses`, it.uses ?? 0],
         [`${it.id}.description`, it.description],
       ]),
     ),
@@ -394,7 +514,7 @@ export function InventoryEditor({
         <div className="flex h-6 items-end gap-1 text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
           <span className="w-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 px-1">Objet</span>
-          <span className="w-8 shrink-0 text-center">Dé</span>
+          <span className="w-14 shrink-0 text-center">Dé</span>
           <span className="hidden w-6 shrink-0 text-center sm:block">Emp.</span>
         </div>
         <ul className="min-w-0 flex-1">
@@ -416,16 +536,32 @@ export function InventoryEditor({
                   type="button"
                   onClick={() => setEditId(l.item.id)}
                   aria-label={`${l.item.name || "Objet sans nom"}, ligne ${l.line}${
-                    l.item.degats ? `, dé ${l.item.degats}` : ""
+                    l.item.kind === "ration"
+                      ? `, ${l.item.uses ?? 0} repas`
+                      : formatAttaque(l.item.degats, l.item.bonus)
+                        ? `, dé ${formatAttaque(l.item.degats, l.item.bonus)}`
+                        : ""
                   }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""} — modifier`}
                   className="flex h-full min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors hover:bg-accent"
                 >
-                  <span className="min-w-0 flex-1 truncate" title={l.item.name || undefined}>
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate",
+                      l.item.kind === "ration" && !l.item.uses && "text-muted-foreground",
+                    )}
+                    title={l.item.name || undefined}
+                  >
                     {l.item.name || <span className="text-muted-foreground">Sans nom</span>}
                   </span>
-                  <span className="w-8 shrink-0 text-center text-sm tabular-nums text-muted-foreground">
-                    {l.item.degats || "—"}
-                  </span>
+                  {l.item.kind === "ration" ? (
+                    <span className="w-14 shrink-0 whitespace-nowrap text-center text-sm italic tabular-nums text-muted-foreground">
+                      {l.item.uses ?? 0} repas
+                    </span>
+                  ) : (
+                    <span className="w-14 shrink-0 whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground">
+                      {formatAttaque(l.item.degats, l.item.bonus) || "—"}
+                    </span>
+                  )}
                   {/* Redondante en petit : un objet encombrant occupe déjà deux
                       lignes visibles, dont une « ↳ ». On rend ses pixels au nom. */}
                   <span className="hidden w-6 shrink-0 text-center text-sm tabular-nums text-muted-foreground sm:block">
