@@ -10,10 +10,14 @@
 - **Page MJ** : colonnes Potions et Rations (tableau et cartes mobiles), tiret quand rien. Les écritures d'objets revalident aussi `/mj`, page statique : avant, les Slots pouvaient y rester figés.
 - **Vérifié dans le navigateur** (build de prod local sur 3100, personnage de test créé puis supprimé) : rafale bonus +,+,+,− → `D8+2` persisté ; rafale −,− sur les repas → 1 persisté ; potions 3 et 0 persistées ; totaux MJ justes ; aucun débordement à 320/390/1440. Un défaut trouvé et corrigé : à 320 le nom d'une potion tombait à 63 px tronqué → il passe sur deux lignes, et la colonne de la croix n'existe que si une potion est vide.
 - 25/25 tests, `tsc` propre, `next build` OK. **Poussé sur `main` (`3f62807..6e2cb81`), déploiement Vercel réussi.**
+- **Bonus des 4 armes repris** (accord d'Adrien) : bonus rangé dans son champ, nom nettoyé, vérifié sur les fiches en prod. Anciens noms, pour revenir en arrière :
+  - Coltar `cms06u22100050n1q0o3kcymv` : « Hache (+2) », bonus 0 → « Hache », bonus 2
+  - Kezac `cmxkjnzak0001l504rzdxmgv9` : « Epee courte (+2) » → « Epee courte », bonus 2
+  - Lotus `cmxkkeq7u000jl504squdn5eq` : « Arbalette lègère (+1) » → « Arbalette lègère », bonus 1
+  - Elayne `cmxkk1nla0003l504k57x6rhk` : « Cimeterre Elfique (+1) » → « Cimeterre Elfique », bonus 1
 - **Vérifié en production** sur un personnage de test : `Hache D8+2`, `Rations 2 repas`, potion à 2, totaux MJ justes. Personnage supprimé ensuite.
 
 ## Reste à faire
-- **Reprendre les 4 bonus écrits dans les noms** (Hache (+2), Épée courte (+2), Arbalète légère (+1), Cimeterre elfique (+1)) : bonus dans son champ, nom nettoyé. Proposé, **en attente de l'accord d'Adrien** (touche les vraies fiches).
 - Report des sessions précédentes, toujours ouverts : `AUTH_SECRET` sur Vercel ; limitation de tentatives sur `loginAppAction` ; colonnes `*Max` dormantes ; lâcher un objet quand la fatigue arrive sans place ; réordonner les objets ; champ `sorts` ; branche `dev` ; archivage de `2026-07-19_mvp-cairn-socle-fiches.md` (en attente du feu vert, backlog `reste-a-faire.md` à créer d'abord).
 
 ## Blockers
