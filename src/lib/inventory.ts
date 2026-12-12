@@ -44,8 +44,14 @@ export function effectivePv(pv: number, items: Slotted[], fatigue: number): numb
   return isFull(items, fatigue) ? 0 : pv;
 }
 
-export function pettyItems<T extends Slotted>(items: T[]): T[] {
-  return items.filter((i) => i.slots === 0);
+// Une potion ne prend aucune ligne, mais elle n'est pas un petit objet pour
+// autant : elle a son encart, avec sa quantité, pour que le MJ la compte.
+export function pettyItems<T extends Slotted & { kind?: string }>(items: T[]): T[] {
+  return items.filter((i) => i.slots === 0 && i.kind !== "potion");
+}
+
+export function potionItems<T extends { kind?: string }>(items: T[]): T[] {
+  return items.filter((i) => i.kind === "potion");
 }
 
 export function slottedItems<T extends Slotted>(items: T[]): T[] {
@@ -97,4 +103,37 @@ export function inventoryLines<T extends Slotted>(
   }
 
   return lines;
+}
+
+// ── Potions, rations, bonus d'arme. Tous adossés au champ `uses` des objets :
+// la quantité d'une potion, les repas restants d'une ration.
+
+/** Une ration de Cairn compte trois repas. */
+export const RATION_REPAS = 3;
+/** Le bonus d'une arme, borné à ce qu'une table raisonnable accorde. */
+export const BONUS_MIN = -3;
+export const BONUS_MAX = 5;
+
+type Counted = { kind?: string; uses?: number | null };
+
+const sumUses = (items: Counted[], kind: string) =>
+  items.reduce((s, i) => s + (i.kind === kind ? (i.uses ?? 0) : 0), 0);
+
+export function totalPotions(items: Counted[]): number {
+  return sumUses(items, "potion");
+}
+
+export function totalRepas(items: Counted[]): number {
+  return sumUses(items, "ration");
+}
+
+/** « D8+2 », « D6−1 », « D8 » à bonus nul, « +2 » sans dé. Signe moins typographique. */
+export function formatAttaque(degats: string | null | undefined, bonus: number): string {
+  const b = bonus > 0 ? `+${bonus}` : bonus < 0 ? `−${-bonus}` : "";
+  return `${degats ?? ""}${b}`;
+}
+
+/** « Rations », « ration de voyage » : le type se déduit du nom à l'ajout. */
+export function isRationName(name: string): boolean {
+  return /^rations?\b/i.test(name.trim());
 }

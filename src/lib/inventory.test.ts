@@ -9,6 +9,11 @@ import {
   slottedItems,
   usedSlots,
   MAX_SLOTS,
+  formatAttaque,
+  potionItems,
+  totalPotions,
+  totalRepas,
+  isRationName,
 } from "@/lib/inventory";
 
 const items = [
@@ -94,4 +99,41 @@ test("inventoryLines survit à des objets qui débordent des dix lignes", () => 
 
 test("inventoryLines numérote les lignes de 1 à 10", () => {
   expect(inventoryLines(items, 2).map((l) => l.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+});
+
+// ── Potions, rations, bonus d'arme.
+const sac = [
+  { slots: 0, kind: "equipement", uses: null, name: "craie" },
+  { slots: 0, kind: "potion", uses: 3, name: "potion de soin" },
+  { slots: 0, kind: "potion", uses: null, name: "fiole vide" },
+  { slots: 1, kind: "ration", uses: 2, name: "rations" },
+  { slots: 1, kind: "ration", uses: 3, name: "rations" },
+  { slots: 1, kind: "arme", uses: 5, name: "arc" },
+];
+
+test("une potion n'est ni un petit objet ni une ligne", () => {
+  expect(pettyItems(sac).map((i) => i.name)).toEqual(["craie"]);
+  expect(potionItems(sac).map((i) => i.name)).toEqual(["potion de soin", "fiole vide"]);
+  expect(inventoryLines(sac, 0).some((l) => "item" in l && l.item.kind === "potion")).toBe(false);
+});
+
+test("totaux pour le MJ : quantités de potions, repas de rations", () => {
+  expect(totalPotions(sac)).toBe(3); // uses null compte pour 0
+  expect(totalRepas(sac)).toBe(5); // l'arc et ses 5 utilisations n'y sont pas
+  expect(totalPotions([])).toBe(0);
+});
+
+test("formatAttaque colle le bonus au dé", () => {
+  expect(formatAttaque("D8", 2)).toBe("D8+2");
+  expect(formatAttaque("D6", -1)).toBe("D6−1");
+  expect(formatAttaque("D8", 0)).toBe("D8");
+  expect(formatAttaque(null, 2)).toBe("+2");
+  expect(formatAttaque(null, 0)).toBe("");
+});
+
+test("un nom qui commence par « ration » désigne une ration", () => {
+  expect(isRationName("Rations")).toBe(true);
+  expect(isRationName("  ration de voyage")).toBe(true);
+  expect(isRationName("Corde")).toBe(false);
+  expect(isRationName("Décoration")).toBe(false);
 });
