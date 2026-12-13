@@ -34,7 +34,7 @@ export function DevRoleSwitch({ accounts, current }: { accounts: DevAccount[]; c
   }
 
   return (
-    <div className="fixed bottom-2 left-2 z-50 flex items-center gap-2 rounded-md border border-dashed border-amber-700/60 bg-amber-50/95 px-2 py-1 text-xs text-amber-900 shadow">
+    <div className="pointer-events-auto fixed right-2 bottom-2 z-[60] flex items-center gap-2 rounded-md border border-dashed border-amber-700/60 bg-amber-50/95 px-2 py-1 text-xs text-amber-900 shadow">
       <label htmlFor="dev-role">Rôle local</label>
       {accounts.length === 0 ? (
         <span>lancer npm run comptes:locaux</span>
