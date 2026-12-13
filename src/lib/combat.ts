@@ -12,10 +12,12 @@ export type Combatant = {
   pv: number;
   max: number | null;
   attaques: string;
+  /** The bestiary entry a creature comes from (absent on fights saved before it existed). */
+  entryId?: string;
 };
 export type Fight = { list: Combatant[]; turn: number; round: number };
 export type Pc = { id: string; name: string; pv: number; pvMax: number | null };
-export type Creature = { name: string; pv: number | null; attaques: string };
+export type Creature = { id?: string; name: string; pv: number | null; attaques: string };
 
 const pcRow = (p: Pc): Combatant => ({ id: p.id, name: p.name, pc: true, pv: p.pv, max: p.pvMax, attaques: "" });
 
@@ -43,10 +45,13 @@ function keepTurn(f: Fight, id: string | undefined): Fight {
   return { ...f, turn: turn >= 0 ? turn : Math.min(f.turn, Math.max(0, f.list.length - 1)) };
 }
 
+/** "Squelette 12" → "Squelette": the creature's name in the bestiary. */
+export const baseName = (name: string) => name.replace(/ \d+$/, "");
+
 /** Adds n creatures at the end, numbered after those of the same name already there. */
 export function addCreatures(f: Fight, c: Creature, n: number, now = Date.now()): Fight {
   const base = c.name.trim();
-  const taken = f.list.filter((x) => !x.pc && x.name.replace(/ \d+$/, "") === base).length;
+  const taken = f.list.filter((x) => !x.pc && baseName(x.name) === base).length;
   const pv = c.pv ?? 0;
   const added = Array.from({ length: n }, (_, k): Combatant => ({
     id: `c${now}-${taken + k + 1}`,
@@ -55,17 +60,23 @@ export function addCreatures(f: Fight, c: Creature, n: number, now = Date.now())
     pv,
     max: pv,
     attaques: c.attaques,
+    ...(c.id ? { entryId: c.id } : {}),
   }));
   return { ...f, list: [...f.list, ...added] };
 }
 
-export function move(f: Fight, id: string, dir: -1 | 1): Fight {
-  const i = f.list.findIndex((c) => c.id === id), j = i + dir;
-  if (i < 0 || j < 0 || j >= f.list.length) return f;
+/** Moves a combatant to a position (drag and drop). The turn stays on the same combatant. */
+export function moveTo(f: Fight, id: string, to: number): Fight {
+  const i = f.list.findIndex((c) => c.id === id);
+  const j = Math.max(0, Math.min(to, f.list.length - 1));
+  if (i < 0 || i === j) return f;
   const list = f.list.slice();
-  [list[i], list[j]] = [list[j], list[i]];
+  list.splice(j, 0, ...list.splice(i, 1));
   return keepTurn({ ...f, list }, f.list[f.turn]?.id);
 }
+
+/** A fight is on once a creature is in it. */
+export const isFighting = (f: Fight) => f.list.some((c) => !c.pc);
 
 /** PV of a creature, never under 0. At 0 it is out of the fight. */
 export function hurt(f: Fight, id: string, delta: number): Fight {

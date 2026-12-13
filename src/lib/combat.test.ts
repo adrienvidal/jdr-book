@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addCreatures, hurt, move, newFight, next, parseAttacks, remove, syncPcs } from "@/lib/combat";
+import { addCreatures, baseName, hurt, isFighting, moveTo, newFight, next, parseAttacks, remove, syncPcs } from "@/lib/combat";
 
 const pcs = [
   { id: "a", name: "Alba", pv: 5, pvMax: 7 },
@@ -30,10 +30,35 @@ describe("ordre de tour", () => {
 
   test("le tour suit le combattant quand l'ordre change", () => {
     let f = next(addCreatures(newFight(pcs), loup, 1, 1)); // Boro
-    f = move(f, "b", -1);
+    f = moveTo(f, "b", 0);
     expect(names(f)).toEqual(["Boro", "Alba", "Loup 1"]);
     expect(f.list[f.turn].name).toBe("Boro");
-    expect(move(f, "b", -1)).toBe(f);
+    expect(moveTo(f, "b", 0)).toBe(f);
+    expect(moveTo(f, "zz", 1)).toBe(f);
+  });
+
+  test("glisser une ligne plus bas : le tour reste sur son combattant", () => {
+    let f = next(addCreatures(newFight(pcs), loup, 1, 1)); // Boro
+    f = moveTo(f, "b", 2);
+    expect(names(f)).toEqual(["Alba", "Loup 1", "Boro"]);
+    expect(f.list[f.turn].name).toBe("Boro");
+    expect(names(moveTo(f, "a", 99))).toEqual(["Loup 1", "Boro", "Alba"]);
+  });
+
+  test("une créature garde le lien vers sa fiche du bestiaire", () => {
+    const f = addCreatures(newFight(pcs), { ...loup, id: "e1" }, 2, 1);
+    expect(f.list.slice(2).map((c) => c.entryId)).toEqual(["e1", "e1"]);
+    expect(addCreatures(newFight([]), loup, 1, 1).list[0].entryId).toBeUndefined();
+  });
+
+  test("un combat est en cours dès qu'une créature est là", () => {
+    expect(isFighting(newFight(pcs))).toBe(false);
+    expect(isFighting(addCreatures(newFight(pcs), loup, 1, 1))).toBe(true);
+  });
+
+  test("le nom de base d'une créature numérotée", () => {
+    expect(baseName("Squelette 12")).toBe("Squelette");
+    expect(baseName("Onyx")).toBe("Onyx");
   });
 
   test("les PV d'un PJ viennent de sa fiche, pas des boutons", () => {
