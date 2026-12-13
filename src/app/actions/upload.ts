@@ -1,17 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseAdmin } from "@/lib/supabase";
+import { uploadPortraitFile } from "@/lib/storage";
 import { prisma } from "@/lib/prisma";
 import { updateCharacter } from "@/app/actions/characters";
 
-// Envoie un fichier dans le bucket « portraits » et renvoie son URL publique.
+// Envoie un fichier dans le dossier « portraits » de R2 et renvoie son URL publique.
 async function uploadToBucket(prefix: string, file: File): Promise<string> {
   const ext = file.name.split(".").pop() ?? "webp";
-  const path = `${prefix}-${Date.now()}.${ext}`;
-  const sb = supabaseAdmin();
-  const { error } = await sb.storage.from("portraits").upload(path, file, { upsert: true });
-  if (error) throw error;
-  return sb.storage.from("portraits").getPublicUrl(path).data.publicUrl;
+  const path = `portraits/${prefix}-${Date.now()}.${ext}`;
+  return uploadPortraitFile(path, file, file.type || "image/webp");
 }
 
 export async function uploadPortrait(characterId: string, formData: FormData): Promise<void> {

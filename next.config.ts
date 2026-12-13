@@ -8,13 +8,14 @@ const nextConfig: NextConfig = {
   },
   images: {
     // next/image ré-encode automatiquement en WebP/AVIF. Autorise les portraits
-    // servis depuis Supabase Storage.
+    // servis depuis Cloudflare R2 (et Supabase Storage, le temps de la migration).
     remotePatterns: [
       {
         protocol: "https",
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      { protocol: "https", hostname: "*.r2.dev", pathname: "/**" },
     ],
   },
 };
