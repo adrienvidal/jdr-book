@@ -9,6 +9,7 @@ import { listPlayers } from "@/app/actions/players";
 import { uploadMjPortrait } from "@/app/actions/upload";
 import { totalPotions, totalRepas, usedSlots, weaponSummary, type WeaponSummary } from "@/lib/inventory";
 import { EtatBadge } from "@/components/EtatIcon";
+import { DiceRoller } from "@/components/DiceRoller";
 import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
@@ -292,6 +293,7 @@ export default async function MjPage() {
 
         <MjNotes notes={notes} />
       </div>
+      <DiceRoller />
     </main>
   );
 }
