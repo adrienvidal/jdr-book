@@ -66,8 +66,8 @@
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter (sinon : `--go --seulement <adresse>` renvoie l'e-mail).
-2. **Pousser `dev`** (script d'invitations `659d2e6` et journal de session, non poussés).
+1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter : la roue de la page MJ le montre maintenant (point rouille = au moins un joueur jamais venu ; 2 en fin de journée), et « Renvoyer l'invitation » est sur `/mj/reglages`.
+2. ~~**Pousser `dev`**~~ : fait (`dev` et `main` à jour en fin de journée).
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
    - Adrien : supprimer le projet Supabase dans son tableau de bord ;
