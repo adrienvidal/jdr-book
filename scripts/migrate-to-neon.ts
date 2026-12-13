@@ -16,6 +16,7 @@
 //                  TARGET_DATABASE_URL = process.env, else .env.prod-source TARGET_DATABASE_URL (Neon).
 //                  R2_* (see src/lib/storage.ts) = process.env, else .env.prod-source, else .env.local, else .env.
 //   --local      : source = DATABASE_URL of .env.prod-source, target = DATABASE_URL of .env (host must be localhost).
+//                  Accounts are not copied: every Character.userId is written null, and the check ignores it.
 //                  process.env is ignored for both, so a DATABASE_URL set in the shell has no effect.
 // In every mode, a target whose host contains "supabase" is refused before any read or write.
 // --allow-local-source lifts the "supabase" check on the source, for a rehearsal between two local bases only.
@@ -24,7 +25,7 @@ import path from "node:path";
 import { parseEnv } from "node:util";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { uploadPortraitFile } from "../src/lib/storage";
-import { assertTargetEmpty, assertTargetNotSupabase, diffRows } from "./migrate-lib";
+import { LOCAL_IGNORED_FIELDS, assertTargetEmpty, assertTargetNotSupabase, diffRows, withoutOwners } from "./migrate-lib";
 
 const ROOT = path.resolve(__dirname, "..");
 const TABLES = ["Campaign", "Character", "Item", "Note"] as const;
@@ -130,7 +131,8 @@ async function writeAll(target: PrismaClient, data: Data, emptyFirst: boolean): 
 async function copy(source: Source, target: PrismaClient): Promise<void> {
   if (local) {
     const data = await source.readAll();
-    await writeAll(target, data, true);
+    // Accounts are not copied: sheets arrive without owner (Character.userId null)
+    await writeAll(target, { ...data, Character: withoutOwners(data.Character) }, true);
     console.log(`Copie locale écrite : ${formatCounts(countRows(data))}`);
     return;
   }
@@ -187,8 +189,9 @@ async function checkPortraits(source: Data, target: Data): Promise<string[]> {
 
 async function check(source: Source, target: PrismaClient): Promise<number> {
   const [from, to] = await Promise.all([source.readAll(), readAll(target)]);
-  // Default mode: portrait URLs change (Supabase → R2), so they are checked apart. --local keeps them: compare all fields.
-  const ignore = local ? [] : ["imageUrl", "mjImageUrl"];
+  // Default mode: portrait URLs change (Supabase → R2), so they are checked apart. --local keeps them but drops
+  // sheet owners (accounts are not copied): compare every field except userId.
+  const ignore = local ? LOCAL_IGNORED_FIELDS : ["imageUrl", "mjImageUrl"];
   const messages = TABLES.flatMap((t) => diffRows(t, from[t], to[t], ignore));
   if (!local) messages.push(...(await checkPortraits(from, to)));
   console.log(`Source : ${formatCounts(countRows(from))}`);

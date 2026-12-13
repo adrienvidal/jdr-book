@@ -60,3 +60,11 @@ export function assertTargetEmpty(counts: Record<string, number>): void {
 export function assertTargetNotSupabase(targetUrl: string): void {
   if (new URL(targetUrl).hostname.includes("supabase")) throw new Error("La cible ne peut pas être Supabase");
 }
+
+// Local copy (--local): the user table is not copied, so a sheet attached to a player would break the foreign
+// key. Sheets arrive without owner, and the check ignores this one field.
+export const LOCAL_IGNORED_FIELDS = ["userId"];
+
+export function withoutOwners<T extends Row>(characters: T[]): (T & { userId: null })[] {
+  return characters.map((c) => ({ ...c, userId: null }));
+}
