@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { COOKIE_NAME, verifySession } from "@/lib/auth";
+import { getSessionCookie } from "better-auth/cookies";
 
 const PUBLIC = ["/", "/login", "/opengraph-image", "/icon", "/apple-icon"];
+// Better Auth routes: sending and checking the code happen before any session exists
+const PUBLIC_PREFIXES = ["/api/auth/"];
 
-export async function middleware(req: NextRequest) {
+// Presence of the session cookie only, without a database call. The real check (valid session, user still
+// there, role) is getViewer() in src/lib/viewer.ts, called by every page and server action.
+export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (PUBLIC.includes(pathname)) return NextResponse.next();
+  if (PUBLIC.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
+    return NextResponse.next();
+  }
 
-  const appOk = await verifySession(req.cookies.get(COOKIE_NAME)?.value);
-  if (!appOk) return NextResponse.redirect(new URL("/?login=1", req.url));
+  if (!getSessionCookie(req)) return NextResponse.redirect(new URL("/?login=1", req.url));
 
   return NextResponse.next();
 }

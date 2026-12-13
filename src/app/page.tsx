@@ -1,21 +1,21 @@
-import { cookies } from "next/headers";
-import { COOKIE_NAME, verifySession } from "@/lib/auth";
+import { getViewer } from "@/lib/viewer";
 import { LandingEnter } from "@/components/LandingEnter";
 import { LandingVideo } from "@/components/LandingVideo";
 
 // Landing publique — écran de démarrage façon jeu vidéo.
-// Route publique. On lit le cookie de session juste pour personnaliser le
-// bouton « Commencer » : connecté → la vidéo d'ouverture part au clic ; sinon
-// → la modale de mot de passe s'ouvre sur place (voir LandingEnter).
-// `?login=1` (posé par le middleware ou /login pour les deep links) ouvre la
-// modale automatiquement.
+// Route publique. On vérifie la session (vraie vérification, pas la seule
+// présence du cookie) juste pour personnaliser le bouton « Commencer » :
+// connecté → la vidéo d'ouverture part au clic ; sinon → la modale de
+// connexion (e-mail puis code) s'ouvre sur place (voir LandingEnter).
+// `?login=1` (posé par le middleware, /login ou le lien d'invitation) ouvre la
+// modale automatiquement ; `?email=` pré-remplit l'adresse.
 export default async function Landing({
   searchParams,
 }: {
-  searchParams: Promise<{ login?: string }>;
+  searchParams: Promise<{ login?: string; email?: string }>;
 }) {
-  const [jar, { login }] = await Promise.all([cookies(), searchParams]);
-  const authed = await verifySession(jar.get(COOKIE_NAME)?.value);
+  const [viewer, { login, email }] = await Promise.all([getViewer(), searchParams]);
+  const authed = !!viewer;
 
   return (
     <main className="relative min-h-dvh overflow-hidden">
@@ -63,7 +63,7 @@ export default async function Landing({
         {/* Bouton + signature : LandingEnter les tient ensemble parce que la
             cérémonie d'entrée les efface d'un seul geste avant la vidéo. */}
         <div className="animate-in fade-in slide-in-from-bottom-2 delay-300 fill-mode-backwards duration-700 mt-auto">
-          <LandingEnter authed={authed} openLogin={!!login} />
+          <LandingEnter authed={authed} openLogin={!!login} email={email ?? ""} />
         </div>
       </div>
     </main>

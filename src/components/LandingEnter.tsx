@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useCallback, useEffect, useRef, useState } from "react";
-import { loginAppAction, type LoginState } from "@/app/actions/session";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createAuthClient } from "better-auth/react";
+import { emailOTPClient } from "better-auth/client/plugins";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,7 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/SubmitButton";
+
+const authClient = createAuthClient({ plugins: [emailOTPClient()] });
 
 // `focus-ring-parch` : le bouton est rouille sur une scène nocturne, et
 // l'anneau de focus par défaut est rouille lui aussi — invisible des deux
@@ -46,7 +49,7 @@ type Phase = "idle" | "clearing" | "playing" | "leaving";
 // Bloc du bas de la landing : le bouton « Commencer », la signature, et la
 // cérémonie d'entrée qu'ils déclenchent.
 //
-// Séquence : clic → (mot de passe si besoin) → le bouton et la signature
+// Séquence : clic → (e-mail puis code si besoin) → le bouton et la signature
 // s'effacent → la vidéo d'ouverture couvre l'écran → à la fin, fondu vers le
 // parchemin de /table.
 //
@@ -56,24 +59,20 @@ type Phase = "idle" | "clearing" | "playing" | "leaving";
 export function LandingEnter({
   authed,
   openLogin = false,
+  email = "",
 }: {
   authed: boolean;
   openLogin?: boolean;
+  email?: string;
 }) {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [open, setOpen] = useState(openLogin);
-  const [state, formAction] = useActionState<LoginState, FormData>(loginAppAction, {
-    error: false,
-  });
 
-  // Le mot de passe accepté pose un cookie, et Next rafraîchit alors l'arbre
-  // serveur : `authed` repasse à true en pleine cérémonie. On fige la valeur
-  // du premier rendu, sinon la branche du bouton bascule sous l'utilisateur —
-  // et la modale, démontée dans la foulée, emporterait avec elle le signal de
-  // succès. C'est pour la même raison que `useActionState` vit ici et non
-  // dans la modale : l'écoute du succès doit survivre à la modale.
+  // On fige la valeur du premier rendu : si un rafraîchissement serveur
+  // repassait `authed` à true en pleine cérémonie, la branche du bouton
+  // basculerait sous l'utilisateur et démonterait la modale.
   const [wasAuthed] = useState(authed);
 
   // Précharge à l'intention (survol, focus, ouverture de la modale) plutôt
@@ -101,14 +100,13 @@ export function LandingEnter({
     setTimeout(() => setPhase("playing"), CLEAR_MS);
   }, [arm, router]);
 
-  // Mot de passe accepté : la modale se referme et la cérémonie prend la
-  // suite. L'action ne redirige plus elle-même, justement pour laisser la
-  // vidéo se jouer avant /table.
-  useEffect(() => {
-    if (!state.ok) return;
+  // Code accepté : la modale se referme et la cérémonie prend la suite. La
+  // connexion ne redirige pas elle-même, pour laisser la vidéo se jouer avant
+  // /table.
+  const signedIn = useCallback(() => {
     setOpen(false);
     begin();
-  }, [state.ok, begin]);
+  }, [begin]);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -166,8 +164,8 @@ export function LandingEnter({
               if (next) arm();
               setOpen(next);
             }}
-            state={state}
-            formAction={formAction}
+            initialEmail={email}
+            onSignedIn={signedIn}
             onArm={arm}
           />
         )}
@@ -229,22 +227,84 @@ export function LandingEnter({
   );
 }
 
-// Modale de mot de passe — présentation seule. L'état de connexion et l'écoute
-// du succès vivent dans LandingEnter, qui survit au rafraîchissement RSC que
-// déclenche la pose du cookie.
+type Step = "email" | "code";
+
+// Limite de requêtes du serveur (429) : un nouveau code n'y changerait rien.
+const RATE_LIMITED = "Trop d'essais. Patiente une minute puis recommence.";
+
+// Modale de connexion, en deux temps : l'adresse, puis le code reçu par
+// e-mail. La réponse est la même qu'une adresse soit invitée ou non, pour ne
+// pas révéler qui l'est. Le succès remonte à LandingEnter, qui joue la vidéo.
 function LoginDialog({
   open,
   onOpenChange,
-  state,
-  formAction,
+  initialEmail,
+  onSignedIn,
   onArm,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  state: LoginState;
-  formAction: (formData: FormData) => void;
+  initialEmail: string;
+  onSignedIn: () => void;
   onArm: () => void;
 }) {
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState(initialEmail);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  // Trop d'essais sur ce code : seul un nouveau code débloque, d'où le bouton
+  // de retour à l'adresse à la place du bouton « Entrer ».
+  const [locked, setLocked] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function requestCode(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    setError("");
+    const { error } = await authClient.emailOtp.sendVerificationOtp({
+      email: email.trim().toLowerCase(),
+      type: "sign-in",
+    });
+    setPending(false);
+    if (error?.status === 429) {
+      setError(RATE_LIMITED);
+      return;
+    }
+    setCode("");
+    setLocked(false);
+    setStep("code");
+  }
+
+  async function signIn(e: React.FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    setError("");
+    const { error } = await authClient.signIn.emailOtp({
+      email: email.trim().toLowerCase(),
+      otp: code.replace(/\s/g, ""),
+    });
+    if (!error) {
+      onSignedIn();
+      return;
+    }
+    setPending(false);
+    if (error.code === "TOO_MANY_ATTEMPTS") {
+      setLocked(true);
+      setError("Trop d'essais. Demande un nouveau code.");
+    } else if (error.status === 429) {
+      setError(RATE_LIMITED);
+    } else {
+      setError("Code incorrect ou expiré.");
+    }
+  }
+
+  function backToEmail() {
+    setStep("email");
+    setCode("");
+    setError("");
+    setLocked(false);
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -254,32 +314,107 @@ function LoginDialog({
       </DialogTrigger>
       <DialogContent className="text-center">
         <DialogTitle className="text-center">Cairn</DialogTitle>
-        <DialogDescription className="text-center">
-          Entrez pour rejoindre la table
-        </DialogDescription>
-        <form action={formAction} className="mt-2 space-y-4 text-left">
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Mot de passe</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="Mot de passe"
-              autoFocus
-              suppressHydrationWarning
-              aria-invalid={state.error}
-            />
-            {state.error && (
-              <p className="text-destructive text-sm" role="alert">
-                Mot de passe incorrect.
-              </p>
-            )}
-          </div>
-          <SubmitButton className="w-full" pendingLabel="Ouverture…">
-            Entrer
-          </SubmitButton>
-        </form>
+        {step === "email" ? (
+          <>
+            <DialogDescription className="text-center">
+              Entre ton adresse : tu recevras un code pour rejoindre la table.
+            </DialogDescription>
+            <form onSubmit={requestCode} className="mt-2 space-y-4 text-left">
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Adresse e-mail</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="nom@exemple.fr"
+                  autoFocus
+                  suppressHydrationWarning
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!error}
+                />
+                <FieldError message={error} />
+              </div>
+              <PendingButton pending={pending} pendingLabel="Envoi…">
+                Recevoir mon code
+              </PendingButton>
+            </form>
+          </>
+        ) : (
+          <>
+            <DialogDescription className="text-center">
+              Si cette adresse est invitée, un code vient de partir.
+            </DialogDescription>
+            <form onSubmit={signIn} className="mt-2 space-y-4 text-left">
+              <div className="space-y-1.5">
+                <Label htmlFor="code">Code à 6 chiffres</Label>
+                <Input
+                  id="code"
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  aria-invalid={!!error}
+                  className="text-center text-lg tracking-[0.4em]"
+                />
+                <FieldError message={error} />
+              </div>
+              {locked ? (
+                <Button type="button" size="lg" className="w-full" onClick={backToEmail}>
+                  Demander un nouveau code
+                </Button>
+              ) : (
+                <>
+                  <PendingButton pending={pending} pendingLabel="Ouverture…">
+                    Entrer
+                  </PendingButton>
+                  <button
+                    type="button"
+                    onClick={backToEmail}
+                    className="text-muted-foreground w-full text-center text-sm underline underline-offset-2"
+                  >
+                    Changer d&apos;adresse ou renvoyer le code
+                  </button>
+                </>
+              )}
+            </form>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// Même rendu que SubmitButton, mais piloté par un état local : la connexion
+// passe par le client Better Auth, pas par une action de formulaire.
+function PendingButton({
+  pending,
+  pendingLabel,
+  children,
+}: {
+  pending: boolean;
+  pendingLabel: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button type="submit" size="lg" disabled={pending} className="w-full">
+      {pending && <Loader2 className="animate-spin" />}
+      {pending ? pendingLabel : children}
+    </Button>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  if (!message) return null;
+  return (
+    <p className="text-destructive text-sm" role="alert">
+      {message}
+    </p>
   );
 }
