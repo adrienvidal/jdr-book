@@ -106,16 +106,16 @@
 
 Manual operations. Adrien provides the Neon account and the R2 bucket; Claude runs the commands.
 
-**Where Tasks 4 and 5 run.** Lot 1 ships the schema of commit `2ef066f` (5 migrations). Branch `dev` already holds Lot 2 and its 6th migration (`add_auth_and_roles`), which must not reach Neon before Task 13. So every command of Tasks 4 and 5 runs from a `lot1` git worktree at that commit, never from the main checkout:
+**Where Tasks 4 and 5 run.** Lot 1 ships the schema of commit `2ef066f` (5 migrations). Branch `dev` already holds Lot 2 and its 6th migration (`add_auth_and_roles`), which must not reach Neon before Task 13. So every command of Tasks 4 and 5 runs from a `lot1` git worktree at that commit, never from the main checkout. The worktree lives inside the project, in the git-ignored `.superpowers/` folder:
 
 ```bash
-git -C /Users/adrienvidal/Workspace/apps/jdr-book worktree add ../jdr-book-lot1 2ef066f
-cp /Users/adrienvidal/Workspace/apps/jdr-book/.env.prod-source ../jdr-book-lot1/.env.prod-source
-npm --prefix ../jdr-book-lot1 ci
-ls ../jdr-book-lot1/prisma/migrations   # expected: 5 migration folders
+git -C /Users/adrienvidal/Workspace/apps/jdr-book worktree add /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1 2ef066f
+cp /Users/adrienvidal/Workspace/apps/jdr-book/.env.prod-source /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1/.env.prod-source
+npm --prefix /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1 ci
+ls /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1/prisma/migrations   # expected: 5 migration folders
 ```
 
-`.env.prod-source` is git-ignored, so the worktree does not have it until it is copied. Its `.env` points to localhost: **every `prisma migrate deploy` passes both `DATABASE_URL` and `DIRECT_URL` inline** (Prisma Migrate connects through `directUrl`, so `DATABASE_URL` alone would migrate the local base).
+`.env.prod-source` is git-ignored, so the worktree does not have it until it is copied. It has no `.env` either (git-ignored), so Prisma finds no URL by itself: **every `prisma migrate deploy` passes both `DATABASE_URL` and `DIRECT_URL` inline** (Prisma Migrate connects through `directUrl`, so `DATABASE_URL` alone would migrate the local base).
 
 - [ ] **Step 1:** Create the Neon project `jdr-book`, region `aws-eu-central-1` (Frankfurt, closest to the players), production branch `main`, plus a branch `dev` from `main`. Note the pooled and direct URLs.
 - [ ] **Step 2:** Adrien creates, in the Cloudflare account used by viloris-studio, the bucket `jdr-book-portraits`, enables its public `r2.dev` URL, and creates an API token limited to this bucket (read and write). He puts the 5 R2 variables in `.env.prod-source`.
