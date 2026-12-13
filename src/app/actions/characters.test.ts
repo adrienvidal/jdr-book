@@ -30,7 +30,15 @@ let mj: string;
 let alice: string;
 let bob: string;
 
+// Snapshot of the real data: a guard regression must not leave a note, a character or a campaign change behind
+let snapshot: { notes: string[]; characters: string[]; campaign: { mjTitle: string; mjImageUrl: string | null } | null };
+
 beforeAll(async () => {
+  snapshot = {
+    notes: (await prisma.note.findMany({ select: { id: true } })).map((n) => n.id),
+    characters: (await prisma.character.findMany({ select: { id: true } })).map((c) => c.id),
+    campaign: await prisma.campaign.findUnique({ where: { id: "main" }, select: { mjTitle: true, mjImageUrl: true } }),
+  };
   mj = await makeUser("mj", "mj");
   alice = await makeUser("alice", "joueur");
   bob = await makeUser("bob", "joueur");
@@ -40,6 +48,10 @@ beforeEach(() => signIn(mj));
 
 afterAll(async () => {
   await prisma.character.deleteMany({ where: { id: { in: created } } });
+  await prisma.character.deleteMany({ where: { id: { notIn: snapshot.characters } } });
+  await prisma.note.deleteMany({ where: { id: { notIn: snapshot.notes } } });
+  if (snapshot.campaign) await prisma.campaign.update({ where: { id: "main" }, data: snapshot.campaign });
+  else await prisma.campaign.deleteMany({ where: { id: "main" } });
   await cleanUsers();
   await prisma.$disconnect();
 });
@@ -142,14 +154,13 @@ describe("rôles", () => {
 
   test("un joueur n'écrit pas de note MJ ni de réglage de campagne", async () => {
     signIn(alice);
-    const before = await prisma.note.count();
     await expect(createNote()).rejects.toThrow(DENIED);
     await expect(listNotes()).rejects.toThrow(DENIED);
     await expect(updateNote("x", { title: "t" })).rejects.toThrow(DENIED);
     await expect(deleteNote("x")).rejects.toThrow(DENIED);
     await expect(updateCampaignTitle("Usurpateur")).rejects.toThrow(DENIED);
     await expect(uploadMjPortrait(new FormData())).rejects.toThrow(DENIED);
-    expect(await prisma.note.count()).toBe(before);
+    expect(await prisma.note.count({ where: { id: { notIn: snapshot.notes } } })).toBe(0);
     expect((await getCampaign()).mjTitle).not.toBe("Usurpateur");
   });
 
@@ -212,6 +223,8 @@ describe("rôles", () => {
       () => uploadMjPortrait(new FormData()),
     ];
     for (const call of calls) await expect(call()).rejects.toThrow(DENIED);
+    expect(await prisma.note.count({ where: { id: { notIn: snapshot.notes } } })).toBe(0);
+    expect(await prisma.character.count({ where: { name: "Intrus" } })).toBe(0);
     expect((await prisma.character.findUniqueOrThrow({ where: { id: aliceChar } })).name).toBe("Alba");
   });
 });
