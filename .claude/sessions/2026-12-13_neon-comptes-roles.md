@@ -52,18 +52,23 @@
 - **Mis en ligne** : `dev` fusionné dans `main` (`ff5c614`), déployé. Titre « Cairn JDR », bandeau servi (200), barre « Rôle local » absente en production. Code reçu depuis la production : expéditeur « Cairn JDR », objet « … · ton code Cairn JDR ».
 - **Barre « Rôle local » déplacée en bas à droite** (commit `3820511`, `dev` seulement) : en bas à gauche, elle était sous le voile de la fenêtre de connexion et sous le badge Next.js. Vérifiée avec la fenêtre ouverte : clic, choix de Lotus, table ouverte. Sessions locales vidées pour ce test.
 - `AGENTS.md` réécrit par `next dev` (Next 16.5.1), commité tel quel.
+- **Tâche 6 avancée (sur décision d'Adrien, sans attendre le 13/01)** : commit `560c681`. Supabase retiré du code : script de migration, client, paquet, hôte d'images. `npm run db:copie-locale` lit maintenant la production Neon (`NEON_MAIN_DIRECT` de `.env.neon`, lecture seule) au lieu de Supabase. Copie de travail `.superpowers/lot1` retirée. 120 tests (4 tests des gardes de migration supprimés), build OK.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
 1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
 2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
-4. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+4. **Fin de la tâche 6** :
+   - accord d'Adrien pour retirer `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` de Vercel (Vercel exige une approbation humaine) ;
+   - lancer `npm run db:copie-locale` puis `npm run comptes:locaux` (bloqué en mode auto : lecture de la prod) ; la base locale pointe encore vers les portraits Supabase ;
+   - déployer `dev` sur `main` (l'hôte d'images Supabase est retiré) ;
+   - Adrien : supprimer le projet Supabase dans son tableau de bord, et le fichier local `.env.prod-source` ;
+   - vérifier `DATABASE_URL` et `DIRECT_URL` « Preview » générales de Vercel (147 jours) : sans doute Supabase, les retirer.
 
 Autres points :
 - À trancher : le logo « Cairn » et la ligne « Carnet de campagne » sur les pages (gardés tels quels au renommage).
 - Les portraits sont en WebP : ils ne s'affichent pas dans Outlook bureau (Gmail et Apple Mail les montrent). Le nom de la fiche reste lisible.
-- Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
 - `/simplify` n'a pas été lancé avant les commits de code (ni le 12/12, ni aujourd'hui : Next, notes privées, renommage, rôles locaux, e-mails).
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
