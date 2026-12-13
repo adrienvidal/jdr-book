@@ -21,6 +21,14 @@
 - **Neon** : connexion faite (`neonctl auth`). Projet `jdr-book` créé dans l'organisation perso (`org-blue-fire-11154492`, projet `odd-pine-98967068`, Francfort, Postgres 18), branches `main` et `dev`. Adresses rangées dans `.env.neon` (ignoré par git). Worktree `.superpowers/lot1` au commit `2ef066f`. Les 5 migrations sont posées sur la branche Neon `dev` (tâche 4, étape 3).
 - **Cloudflare R2** : bucket `jdr-book-portraits` créé (Europe de l'Ouest), adresse publique r2.dev active, clé limitée au bucket collée par Adrien dans `.env.prod-source`.
 - **Tâche 4 faite (répétition)** : copie Supabase vers Neon `dev` réussie. 5 portraits sur R2, Campaign=1 Character=4 Item=45 Note=3, 0 différence. L'app du lot 1, construite sur Neon `dev`, affiche les 4 fiches, la page MJ et les portraits R2 sur téléphone (390 px).
+- **Tâche 5, bascule de production faite** (accord d'Adrien) :
+  1. Neon `main` : 5 migrations, puis copie. Campaign=1 Character=4 Item=45 Note=3, 0 différence.
+  2. Vercel : `DATABASE_URL` et `DIRECT_URL` de Production pointent sur Neon `main`. Preview (`dev`) pointe sur Neon `dev`. Les 5 variables R2 sont ajoutées en Production et en Preview (`dev`). Les valeurs Supabase restent dans `.env.prod-source` et sur la Preview générique.
+  3. `main` avancé jusqu'à `2ef066f` (lot 1 seul) et déployé.
+  4. **Déploiement Lot 1 sur Neon : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`** (jdr-book-5phfs9q1p). C'est la cible d'Instant Rollback de la tâche 13.
+  5. Dernier déploiement sur Supabase : jdr-book-bigose6fl. Retour arrière si la tâche 5 échoue : remettre les adresses Supabase en Production, puis redéployer.
+  6. Site en ligne (200), 4 portraits servis depuis R2 (200).
+  - Reste : la vérification d'Adrien sur téléphone (connexion, fiches, `/mj`, modifier puis remettre un champ), puis `migrate:neon -- --check`.
 
 ## Reste à faire
 - **Tâches manuelles du plan (4, 5, 6, 13)**, dans cet ordre :
