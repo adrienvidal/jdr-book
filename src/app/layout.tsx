@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Pirata_One, EB_Garamond } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { DevRoleBar } from "@/components/DevRoleBar";
 import { findSiteUrl } from "@/lib/site-url";
 
 // URL de base pour les liens absolus des cartes de partage (Open Graph).
@@ -22,34 +23,34 @@ const cairnBody = EB_Garamond({
 });
 
 const description =
-  "Carnet de campagne Cairn : fiches de personnage et interface meneur de jeu pour votre table de jeu de rôle.";
+  "Cairn JDR : fiches de personnage et interface meneur de jeu pour votre table de jeu de rôle.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Cairn — Carnet de campagne",
-    template: "%s · Cairn",
+    default: "Cairn JDR",
+    template: "%s · Cairn JDR",
   },
   description,
-  applicationName: "Cairn",
+  applicationName: "Cairn JDR",
   // App privée réservée à une table : on n'apparaît pas dans les moteurs.
   robots: { index: false, follow: false },
   openGraph: {
     type: "website",
-    siteName: "Cairn",
+    siteName: "Cairn JDR",
     locale: "fr_FR",
     url: "/",
-    title: "Cairn — Carnet de campagne",
+    title: "Cairn JDR",
     description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cairn — Carnet de campagne",
+    title: "Cairn JDR",
     description,
   },
   appleWebApp: {
     capable: true,
-    title: "Cairn",
+    title: "Cairn JDR",
     statusBarStyle: "black-translucent",
   },
   formatDetection: { telephone: false },
@@ -70,6 +71,7 @@ export default function RootLayout({
       <body className="min-h-full" suppressHydrationWarning>
         {children}
         <Toaster />
+        <DevRoleBar />
       </body>
     </html>
   );
