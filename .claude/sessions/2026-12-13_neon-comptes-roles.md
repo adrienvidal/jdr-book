@@ -101,3 +101,21 @@ Autres points :
 - **Une base de test partagée avec la production est un piège silencieux** : les tests créaient et supprimaient des fiches en prod depuis juillet.
 - **Un changement de schéma casse les scripts qui lisent l'ancienne base avec le nouveau client Prisma** : lire la source en SQL brut.
 - **Une relecture par tâche ne voit pas tout** : la relecture finale a trouvé l'erreur d'envoi masquée et les commandes de migration qui auraient visé la base locale.
+
+## Suite : section Joueurs rangée (soir)
+
+### Réalisé
+- Maquettes de trois options sur un canevas Claude Design (téléphone et bureau), puis repasse utilisateur : https://claude.ai/artifact/H8jPMu5Ya2hSAQNHXff9LE. **Option A retenue par Adrien** : section repliée.
+- Codé sur `dev` (commit `56b81d0`, non poussé) :
+  1. La section Joueurs de la page MJ est repliée sur une ligne à chaque visite : « 4 joueurs · N jamais connecté(s) ».
+  2. Une carte de joueur jamais connecté porte la pastille « Jamais connecté » et un lien « Renvoyer l'invitation ».
+  3. Une invitation crée maintenant le compte avec `emailVerified` à faux. Better Auth le passe à vrai à la première connexion par code. Pas de migration. Le script `invitations` fait pareil.
+- 129 tests, `tsc` et build OK. Vérifié au navigateur à 390 px et à 1280 px, e-mail renvoyé dans la console (`MAIL_CONSOLE=1`).
+
+### Reste à faire
+- Production : les 4 joueurs actuels ont `emailVerified` à vrai, donc aucun n'apparaît « jamais connecté ». Les 2 joueurs sans session devraient passer à faux (accord d'Adrien requis).
+- Pousser `dev`, fusionner dans `main` et déployer (accord d'Adrien).
+
+### Décisions
+- « Jamais connecté » = `emailVerified` à faux, plutôt qu'une colonne `lastLoginAt` (évite une migration) ou les sessions (supprimées à la déconnexion).
+- Vérifier en local sur `next start -p 3100` demande `BETTER_AUTH_URL=http://localhost:3100` (sinon « Invalid origin ») et `MAIL_CONSOLE=1` (sinon l'e-mail part pour de vrai).
