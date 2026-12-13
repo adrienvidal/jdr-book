@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Pirata_One, EB_Garamond } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { DevRoleBar } from "@/components/DevRoleBar";
 import { findSiteUrl } from "@/lib/site-url";
 
 // URL de base pour les liens absolus des cartes de partage (Open Graph).
@@ -70,6 +71,7 @@ export default function RootLayout({
       <body className="min-h-full" suppressHydrationWarning>
         {children}
         <Toaster />
+        <DevRoleBar />
       </body>
     </html>
   );
