@@ -28,7 +28,7 @@
   4. **Déploiement Lot 1 sur Neon : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`** (jdr-book-5phfs9q1p). C'est la cible d'Instant Rollback de la tâche 13.
   5. Dernier déploiement sur Supabase : jdr-book-bigose6fl. Retour arrière si la tâche 5 échoue : remettre les adresses Supabase en Production, puis redéployer.
   6. Site en ligne (200), 4 portraits servis depuis R2 (200).
-  - Reste : la vérification d'Adrien sur téléphone (connexion, fiches, `/mj`, modifier puis remettre un champ), puis `migrate:neon -- --check`.
+  7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle reste à confirmer.
 
 ## Reste à faire
 - **Tâches manuelles du plan (4, 5, 6, 13)**, dans cet ordre :
