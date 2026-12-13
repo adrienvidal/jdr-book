@@ -25,9 +25,13 @@ const UNUSED_PATHS = [
   "/email-otp/change-email",
 ];
 
-// Vercel previews: their address is not BETTER_AUTH_URL (production), so allow it explicitly
-function trustedOrigins(): string[] {
-  return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].filter(Boolean).map((host) => `https://${host}`);
+// Vercel addresses: a preview is not BETTER_AUTH_URL, and the production domain must pass even if
+// BETTER_AUTH_URL is missing or different. A player who still has the old `app_auth` cookie sends a cookie,
+// which makes Better Auth check the request origin against this list.
+export function trustedOrigins(): string[] {
+  return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .filter(Boolean)
+    .map((host) => `https://${host}`);
 }
 
 function create() {

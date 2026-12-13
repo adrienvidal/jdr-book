@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RATE_LIMITED, SEND_FAILED, sendCodeError } from "@/lib/send-code";
 
 const authClient = createAuthClient({ plugins: [emailOTPClient()] });
 
@@ -229,8 +230,6 @@ export function LandingEnter({
 
 type Step = "email" | "code";
 
-// Limite de requêtes du serveur (429) : un nouveau code n'y changerait rien.
-const RATE_LIMITED = "Trop d'essais. Patiente une minute puis recommence.";
 
 // Modale de connexion, en deux temps : l'adresse, puis le code reçu par
 // e-mail. La réponse est la même qu'une adresse soit invitée ou non, pour ne
@@ -261,13 +260,15 @@ function LoginDialog({
     e.preventDefault();
     setPending(true);
     setError("");
-    const { error } = await authClient.emailOtp.sendVerificationOtp({
-      email: email.trim().toLowerCase(),
-      type: "sign-in",
-    });
+    // Une panne réseau ou une réponse en erreur : le code n'est pas parti, on
+    // reste sur l'adresse (la réponse est 200 pour toute adresse, invitée ou non).
+    const failure = await authClient.emailOtp
+      .sendVerificationOtp({ email: email.trim().toLowerCase(), type: "sign-in" })
+      .then(({ error }) => sendCodeError(error))
+      .catch(() => SEND_FAILED);
     setPending(false);
-    if (error?.status === 429) {
-      setError(RATE_LIMITED);
+    if (failure) {
+      setError(failure);
       return;
     }
     setCode("");
