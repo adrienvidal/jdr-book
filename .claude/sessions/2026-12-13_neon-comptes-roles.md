@@ -222,3 +222,26 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 - Ne pas créer de base fantôme : pour comparer schéma et base, `prisma migrate diff --from-url --to-schema-datamodel`.
 - Un serveur de test `next start -p 3100` resté ouvert sert l'ancien build après un nouveau `next build` : vérifier `lsof -ti :3100` avant de relancer.
 
+
+## Suite : livre d'exemples et panneau latéral (nuit)
+
+### Réalisé
+- **Livre du MJ, entrées d'exemple** (base locale seulement) : 6 potions (liste de prix de la table, potions de soins « Soigne 1dX PV »), Flammèche, Caillou magique, Onyx, Squelette (bestiaire Cairn). Script rejouable `scripts/livre-exemples.sql` (à lancer en production après la migration du livre).
+- **Panneau latéral** : maquette A sur le canevas (artboard `PanneauA`), trois repasses, validée par Adrien. Spec `docs/superpowers/specs/2026-12-13-panneau-mj-design.md`, plan `docs/superpowers/plans/2026-12-13-panneau-mj.md`.
+- Codé sur `dev` (`99ff413`, non poussé) :
+  1. Livre et Combat dans un panneau de 420 px à droite de `/mj` ; pousse la page dès 1280 px, recouvre en dessous, pleine largeur sur téléphone.
+  2. Boutons Livre, Combat et roue sous le portrait, accrochés en haut à droite au défilement.
+  3. Ordre de tour par glisser-déposer (dnd-kit, poignée seule, clavier et tactile).
+  4. Clic sur une créature du combat → sa fiche ; « Combat · R2 » pendant la lecture du Livre ; PJ du tour surligné dans le tableau ; Échap ferme ; onglet gardé au rechargement, sans animation.
+  5. `/mj/livre` et `/mj/combat` redirigent vers `/mj`. « Épée (d6) ou arc (d6) » donne deux attaques.
+- 158 tests, `tsc` et build OK. Vérifié au navigateur à 1440, 1280, 1024 et 390 px (souris, clavier, Échap, rechargement, formulaire).
+
+### Reste à faire
+1. Accord d'Adrien pour pousser `dev` sur `main` (lots A à D + panneau), appliquer les 2 migrations, puis lancer `scripts/livre-exemples.sql` en production.
+2. Confort : au rechargement avec le panneau ouvert, le bouton dé glisse une fois vers sa place.
+
+### Décisions
+- La roue des réglages descend sous le portrait avec Livre et Combat (remplace le choix du 13/12 « roue en haut du bandeau »).
+- Un clic sur Livre ou Combat ouvre toujours l'onglet ; fermer = croix ou Échap.
+- dnd-kit « classique » (`@dnd-kit/core` + `sortable`), pas le nouveau `@dnd-kit/react` encore en 0.x.
+- Leçon : une classe `duration-*` sans propriété de transition anime toutes les propriétés ; la poser seulement quand la page est prête.
