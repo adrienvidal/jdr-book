@@ -59,10 +59,15 @@
 - Fin de session : backlog `reste-a-faire.md` créé avec les points ouverts des sessions de juillet ; les points caducs (ancien mot de passe partagé, `loginAppAction`, Aelric, branche `dev`) y sont listés comme écartés.
 - `.env.prod-source` : adresses Supabase supprimées ; il ne gardait que les clés R2 (seule copie locale), renommé `.env.r2`, lu par aucun script.
 
+- **Comptes de la table refaits et invitations envoyées** (demande d'Adrien) : script `npm run invitations -- <liste> [--go] [--seulement …]` (commit `659d2e6` sur `dev`, non poussé). Mode essai par défaut, une transaction pour les comptes, puis un e-mail par compte ; le MJ reçoit « Tu es le MJ de la table ». Répété en local, 127 tests.
+  - Production : compte joueur Gmail d'Adrien supprimé ; contact@viloris.io passe MJ → joueur (Coltar) ; Sofiane MJ ; Sarah Lotus ; Solveig Elayne ; Antoine Kezac.
+  - 5 invitations envoyées depuis la machine d'Adrien, avec un mot de passe d'application Google lu dans `.env.smtp` (ignoré par git). 4 lettres de ce mot de passe se sont affichées dans une erreur.
+  - Adrien n'a plus la page MJ : c'est Sofiane.
+
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
-2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
+1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter (sinon : `--go --seulement <adresse>` renvoie l'e-mail).
+2. **Pousser `dev`** (script d'invitations `659d2e6` et journal de session, non poussés).
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
    - Adrien : supprimer le projet Supabase dans son tableau de bord ;
@@ -75,14 +80,17 @@ Autres points :
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
 - Les reports des sessions précédentes (colonnes `*Max`, lâcher un objet, réordonner, champ `sorts`, lots 3 à 5, optionnels landing et vidéos) vivent maintenant dans `reste-a-faire.md`.
-- Question restée sans réponse : Adrien invite-t-il lui-même les joueurs par la page MJ, ou Claude crée-t-il les comptes à partir de sa liste « adresse → fiche » ?
 - Archivage fait avec l'accord d'Adrien : `2026-07-19`, `2026-07-20` et `2026-07-21` déplacées dans `archive/` (points ouverts dans `reste-a-faire.md`).
+
+- **`SMTP_PASS` régénéré** dans Vercel : confirmé par Adrien (point fermé).
 
 ## Blockers
 - Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
 - Levé ensuite : le mot de passe SMTP est dans Vercel. Plus de blocker.
 
 ## Décisions
+- Sofiane est le MJ de la table ; Adrien joue Coltar avec contact@viloris.io.
+- Les comptes de la table se gèrent depuis une liste « adresse => fiche ou MJ » avec `npm run invitations` ; la liste n'est pas versionnée (adresses personnelles).
 - Comptes par code e-mail, sur le modèle de viloris-studio (préféré au mot de passe commun + choix du personnage).
 - Pas de code de secours MJ. Expéditeur contact@viloris.io, nom « Carnet Cairn ».
 - Portraits sur Cloudflare R2 plutôt que Vercel Blob (cohérence avec viloris-studio).
