@@ -50,3 +50,8 @@ export function assertTargetEmpty(counts: Record<string, number>): void {
     throw new Error(`Neon n'est pas vide : ${filled.map(([table, n]) => `${table}=${n}`).join(" ")}`);
   }
 }
+
+// Supabase is read-only for the whole project: it can never be a copy target, in any mode.
+export function assertTargetNotSupabase(targetUrl: string): void {
+  if (new URL(targetUrl).hostname.includes("supabase")) throw new Error("La cible ne peut pas être Supabase");
+}

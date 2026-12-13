@@ -7,17 +7,22 @@
 //   npm run db:copie-locale              copy production → local Docker base (.env), portrait URLs unchanged, then check
 //   npm run db:copie-locale -- --check   check the local copy only
 //
-// Variables (read from the environment first, then from the files below; files are parsed, not loaded into process.env):
-//   default mode : SOURCE_DATABASE_URL (default: DATABASE_URL of .env.prod-source; host must contain "supabase"),
-//                  TARGET_DATABASE_URL (Neon), R2_* (see src/lib/storage.ts; also looked up in .env.prod-source, .env.local, .env).
-//   --local      : source = DATABASE_URL of .env.prod-source, target = DATABASE_URL of .env (must be localhost).
+// Variables. Importing @prisma/client loads .env into process.env (it never overrides a variable already set).
+// The script parses .env.prod-source, .env.local and .env itself, without loading them into process.env.
+//   default mode : SOURCE_DATABASE_URL = process.env, else .env.prod-source SOURCE_DATABASE_URL, else .env.prod-source DATABASE_URL.
+//                    Its host must contain "supabase".
+//                  TARGET_DATABASE_URL = process.env, else .env.prod-source TARGET_DATABASE_URL (Neon).
+//                  R2_* (see src/lib/storage.ts) = process.env, else .env.prod-source, else .env.local, else .env.
+//   --local      : source = DATABASE_URL of .env.prod-source, target = DATABASE_URL of .env (host must be localhost).
+//                  process.env is ignored for both, so a DATABASE_URL set in the shell has no effect.
+// In every mode, a target whose host contains "supabase" is refused before any read or write.
 // --allow-local-source lifts the "supabase" check on the source, for a rehearsal between two local bases only.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import { PrismaClient, type Campaign, type Character, type Item, type Note } from "@prisma/client";
 import { uploadPortraitFile } from "../src/lib/storage";
-import { assertTargetEmpty, diffRows } from "./migrate-lib";
+import { assertTargetEmpty, assertTargetNotSupabase, diffRows } from "./migrate-lib";
 
 const ROOT = path.resolve(__dirname, "..");
 const TABLES = ["Campaign", "Character", "Item", "Note"] as const;
@@ -205,6 +210,7 @@ async function main(): Promise<number> {
     const files = [prodSource, readEnvFile(".env.local"), readEnvFile(".env")];
     for (const key of R2_KEYS) process.env[key] ??= files.map((f) => f[key]).find(Boolean);
   }
+  assertTargetNotSupabase(targetUrl);
   if (databaseKey(sourceUrl) === databaseKey(targetUrl)) throw new Error("La source et la cible sont la même base");
 
   const source = readOnlySource(sourceUrl);

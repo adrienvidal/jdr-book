@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { assertTargetEmpty, diffRows } from "./migrate-lib";
+import { assertTargetEmpty, assertTargetNotSupabase, diffRows } from "./migrate-lib";
 
 const char = (over: Record<string, unknown> = {}) => ({
   id: "c1",
@@ -56,5 +56,18 @@ describe("assertTargetEmpty", () => {
 
   test("assertTargetEmpty accepte une cible vide", () => {
     expect(() => assertTargetEmpty({ Campaign: 0, Character: 0, Item: 0, Note: 0 })).not.toThrow();
+  });
+});
+
+describe("assertTargetNotSupabase", () => {
+  test("une cible Supabase est refusée", () => {
+    expect(() => assertTargetNotSupabase("postgresql://u:p@aws-0-eu-west-3.pooler.supabase.com:6543/postgres")).toThrow(
+      "La cible ne peut pas être Supabase",
+    );
+  });
+
+  test("une cible Neon ou locale est acceptée", () => {
+    expect(() => assertTargetNotSupabase("postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb")).not.toThrow();
+    expect(() => assertTargetNotSupabase("postgresql://jdr:jdr@localhost:5433/jdr")).not.toThrow();
   });
 });
