@@ -31,12 +31,14 @@
   7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle reste à confirmer.
 
 - **Next.js mis à jour en 16.5.1 sur `dev`** (commit `c73b06c`, non poussé) : `tsc`, 114 tests, `next build` et `next start` OK. L'audit npm ne signale plus de faille sur `next`. React reste en 19.2.4.
+- **Mise à jour reportée en production** (accord d'Adrien) : commit `f7eb78e` sur `main`, préparé dans une copie de travail temporaire à partir du lot 1 seul (40 tests, `tsc`, build, `next start` OK). Vercel a déployé avec succès (jdr-book-qws7n9q71, `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`). Le site répond normalement (accueil 200, pages privées vers la connexion).
+- **Nouvelle cible d'Instant Rollback pour la tâche 13 : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`** (lot 1 sur Neon, Next 16.5.1). L'ancienne cible `dpl_A57YzS4Nm9suJTChfD3t5PfmETny` reste valable, mais elle tourne en Next 16.2.10, qui a des failles.
+- `main` fusionné dans `dev` (114 tests OK).
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Production encore en Next 16.2.10** : `main` (lot 1) n'a pas la mise à jour. À décider avec Adrien : reporter le commit `c73b06c` sur `main` et redéployer, ou attendre la tâche 13.
 2. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
-3. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`.
+3. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
 4. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
 5. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
