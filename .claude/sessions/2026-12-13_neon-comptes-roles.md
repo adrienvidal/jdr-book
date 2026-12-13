@@ -173,7 +173,10 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 - **Animation du dé retenue : D, dé en 3D** (SVG calculé, sans bibliothèque), forme réelle de chaque dé. Il roule 0,9 s et se pose sur le jet brut ; avec un bonus, une pastille « +2 » descend sur le dé, puis il bascule sur une face qui affiche le total en doré (0,45 s), même si ce total n'existe pas sur le dé (21, 0, négatif). Sans bonus, pas de bascule. Mouvements réduits respectés. Le code de la maquette (`AnimDe3D.dc.html` du canevas) sert de base : géométrie des 6 dés vérifiée par simulation.
 - Alignement vertical des pastilles d'état sur la page MJ corrigé (centrées, plus sur la ligne de base).
 
+- Dernière repasse : deux conforts appliqués (clic sur le dé pour finir l'animation ; bouton « Mes PV sont au max : N »). Maquettes validées par Adrien.
+- **Plan écrit** : `docs/superpowers/plans/2026-12-13-demandes-table.md` (lots A à D, no-gos, fondrières). Code du dé 3D copié dans `docs/maquettes/de-3d.dc.html`.
+
 ### Reste à faire (cadrage → code)
-1. Validation des maquettes par Adrien.
-2. Plan d'implémentation par lots, puis code à la fin. Ordre pressenti : lot A (points 1, 2, 8), lot B (dés), lot C (livre MJ + bestiaire), lot D (ordre de tour).
+1. Coder le lot A (points 1, 2, 8), puis B (dés), C (livre + bestiaire), D (ordre de tour). Le début du lot A (`weaponSummary` + 2 tests) est sur `dev`, non commité.
+2. La migration du lot A efface les PV max en production : prévenir la table.
 3. Point 3 (potions/rations) : attendre une demande précise de la table.
