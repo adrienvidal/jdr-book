@@ -4,7 +4,7 @@
 // (« Adresse déjà invitée »…) are returned as values here. Any other error stays generic: its message
 // could carry internal details.
 import { DENIED } from "@/lib/viewer";
-import { invitePlayer, revokePlayer, setPlayerSheet } from "./players";
+import { invitePlayer, resendInvitation, revokePlayer, setPlayerSheet } from "./players";
 
 export type UiResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -29,6 +29,10 @@ async function wrap<T>(run: () => Promise<T>): Promise<UiResult<T>> {
 
 export async function invitePlayerUi(email: string, characterId: string | null) {
   return wrap(() => invitePlayer(email, characterId));
+}
+
+export async function resendInvitationUi(userId: string) {
+  return wrap(() => resendInvitation(userId));
 }
 
 // One sheet per player: the server frees the current one and attaches the next in one transaction

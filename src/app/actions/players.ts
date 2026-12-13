@@ -8,7 +8,9 @@ import { normalizeEmail, inviteMail, type Sheet } from "@/lib/emails";
 import { sendMail } from "@/lib/mail";
 import { siteUrl } from "@/lib/site-url";
 
-export type Player = { id: string; email: string; characterId: string | null; characterName: string | null };
+// joined: the player has signed in at least once. Better Auth sets emailVerified on the first
+// sign-in with a code, and an invitation creates the account without it.
+export type Player = { id: string; email: string; joined: boolean; characterId: string | null; characterName: string | null };
 
 function refresh() {
   revalidatePath("/mj");
@@ -20,13 +22,18 @@ export async function listPlayers(): Promise<Player[]> {
   const users = await prisma.user.findMany({
     where: { role: "joueur" },
     orderBy: { email: "asc" },
-    select: { id: true, email: true, character: { select: { id: true, name: true } } },
+    select: { id: true, email: true, emailVerified: true, character: { select: { id: true, name: true } } },
   });
-  return users.map((u) => ({ id: u.id, email: u.email, characterId: u.character?.id ?? null, characterName: u.character?.name ?? null }));
+  return users.map((u) => ({
+    id: u.id,
+    email: u.email,
+    joined: u.emailVerified,
+    characterId: u.character?.id ?? null,
+    characterName: u.character?.name ?? null,
+  }));
 }
 
 // Creates the account and attaches the sheet in one transaction, then sends the invitation.
-// A mail failure keeps the account: the result tells the UI so the MJ can pass the word himself.
 export async function invitePlayer(rawEmail: string, characterId: string | null): Promise<{ emailSent: boolean }> {
   await requireMj();
   const site = siteUrl();
@@ -43,19 +50,35 @@ export async function invitePlayer(rawEmail: string, characterId: string | null)
       if (c.userId) throw new Error("Fiche déjà rattachée");
       found = { name: c.name, imageUrl: c.imageUrl };
     }
-    await tx.user.create({ data: { id, email, name: email.split("@")[0], emailVerified: true, role: "joueur" } });
+    await tx.user.create({ data: { id, email, name: email.split("@")[0], emailVerified: false, role: "joueur" } });
     if (characterId) await tx.character.update({ where: { id: characterId }, data: { userId: id } });
     return found;
   });
   refresh();
+  return { emailSent: await sendInvitation(site, email, sheet) };
+}
+
+// Sends the invitation again, with the sheet attached today. The account does not change.
+export async function resendInvitation(userId: string): Promise<{ emailSent: boolean }> {
+  await requireMj();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, role: true, character: { select: { name: true, imageUrl: true } } },
+  });
+  if (!user || user.role !== "joueur") throw new Error(DENIED);
+  return { emailSent: await sendInvitation(siteUrl(), user.email, user.character ?? undefined) };
+}
+
+// A mail failure keeps the account: the result tells the UI so the MJ can pass the word himself.
+async function sendInvitation(site: string, email: string, sheet: Sheet | undefined): Promise<boolean> {
   const link = `${site}/?login=1&email=${encodeURIComponent(email)}`;
   try {
     await sendMail(email, inviteMail(link, { bannerUrl: `${site}/email/capuche.jpg`, sheet }));
-    return { emailSent: true };
+    return true;
   } catch (e) {
     // Never log the link: it carries the address
     console.error("Invitation : e-mail non envoyé", e instanceof Error ? e.message : "erreur inconnue");
-    return { emailSent: false };
+    return false;
   }
 }
 

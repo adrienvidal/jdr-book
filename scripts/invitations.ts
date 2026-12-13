@@ -60,7 +60,7 @@ async function main() {
       const before = users.find((u) => u.email === e.email);
       if (!before) {
         const id = randomUUID();
-        await tx.user.create({ data: { id, email: e.email, name: e.email.split("@")[0], emailVerified: true, role: e.role } });
+        await tx.user.create({ data: { id, email: e.email, name: e.email.split("@")[0], emailVerified: false, role: e.role } });
         ids.set(e.email, id);
         continue;
       }

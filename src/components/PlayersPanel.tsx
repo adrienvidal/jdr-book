@@ -1,9 +1,9 @@
 "use client";
 import { useState, useTransition } from "react";
-import { Loader2, Mail, UserMinus } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Loader2, Mail, UserMinus, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { Player } from "@/app/actions/players";
-import { changePlayerSheetUi, invitePlayerUi, revokePlayerUi } from "@/app/actions/players-ui";
+import { changePlayerSheetUi, invitePlayerUi, resendInvitationUi, revokePlayerUi } from "@/app/actions/players-ui";
 import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -35,30 +35,55 @@ const OFFLINE = "Une erreur est survenue. Réessaie.";
 
 /**
  * Les joueurs de la table, sur la page MJ : inviter et rattacher une fiche en un
- * seul geste, changer la fiche d'un joueur, lui retirer l'accès.
+ * seul geste, changer la fiche d'un joueur, lui retirer l'accès, renvoyer l'invitation.
+ * Rare à l'usage : repliée sur une ligne à chaque visite, qui signale les joueurs pas encore venus.
  */
 export function PlayersPanel({ players, sheets }: { players: Player[]; sheets: SheetOption[] }) {
+  const [open, setOpen] = useState(false);
   const free = sheets.filter((s) => !s.userId);
+  const waiting = players.filter((p) => !p.joined).length;
+  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-3">
-        <h2 className="font-cairn text-2xl leading-none">Joueurs</h2>
-        <div className="h-px flex-1 bg-line" />
-      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="players-panel"
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line/70 bg-card px-3.5 text-left transition-colors hover:bg-card/70 sm:px-4"
+      >
+        <Users className="size-5 shrink-0 text-moss" />
+        <span className="font-cairn text-2xl leading-none">Joueurs</span>
+        <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+          {players.length} joueur{players.length > 1 ? "s" : ""}
+          {waiting > 0 && (
+            <span className="font-semibold text-primary">
+              {" · "}
+              {waiting} jamais connecté{waiting > 1 ? "s" : ""}
+            </span>
+          )}
+        </span>
+        <span className="hidden text-sm text-muted-foreground sm:inline">{open ? "Replier" : "Gérer"}</span>
+        <Chevron className="size-4 shrink-0 text-muted-foreground" />
+      </button>
 
-      <InviteForm free={free} />
+      {open && (
+        <div id="players-panel" className="space-y-3">
+          <InviteForm free={free} />
 
-      {players.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucun joueur invité pour l&apos;instant.</p>
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {players.map((p) => (
-            <li key={p.id}>
-              <PlayerCard player={p} free={free} />
-            </li>
-          ))}
-        </ul>
+          {players.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucun joueur invité pour l&apos;instant.</p>
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {players.map((p) => (
+                <li key={p.id}>
+                  <PlayerCard player={p} free={free} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   );
@@ -137,6 +162,7 @@ function InviteForm({ free }: { free: SheetOption[] }) {
 
 function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
   const [pending, start] = useTransition();
+  const [resent, setResent] = useState(false);
   const current = player.characterId;
 
   function onSheetChange(next: string) {
@@ -145,6 +171,18 @@ function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
       const res = await changePlayerSheetUi(player.id, next || null).catch(() => null);
       if (!res || !res.ok) toast.error(res?.error ?? OFFLINE);
       else toast.success(next ? "Fiche rattachée." : "Fiche détachée.");
+    });
+  }
+
+  function onResend() {
+    start(async () => {
+      const res = await resendInvitationUi(player.id).catch(() => null);
+      if (!res || !res.ok) toast.error(res?.error ?? OFFLINE);
+      else if (!res.value.emailSent) toast.warning("L'e-mail n'est pas parti. Réessaie plus tard.", { duration: 8000 });
+      else {
+        setResent(true);
+        toast.success(`Invitation renvoyée à ${player.email}.`);
+      }
     });
   }
 
@@ -159,6 +197,26 @@ function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
   return (
     <Card className={cn("gap-2 p-3", pending && "opacity-70")}>
       <p className="break-all font-medium">{player.email}</p>
+      {!player.joined && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">Jamais connecté</span>
+          {resent ? (
+            <span className="flex min-h-10 items-center gap-1.5 px-1 text-sm text-moss">
+              <Check className="size-4" /> Invitation renvoyée
+            </span>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={pending}
+              onClick={onResend}
+              className="h-10 px-2 text-sm font-semibold text-moss underline-offset-4 hover:bg-moss/10 hover:text-moss hover:underline"
+            >
+              <Mail /> Renvoyer l&apos;invitation
+            </Button>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1 space-y-1">
           <Label htmlFor={`sheet-${player.id}`} className="text-xs uppercase tracking-wide text-muted-foreground">
