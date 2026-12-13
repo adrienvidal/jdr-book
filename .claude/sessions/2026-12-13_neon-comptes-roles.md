@@ -28,19 +28,19 @@
   4. **Déploiement Lot 1 sur Neon : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`** (jdr-book-5phfs9q1p). C'est la cible d'Instant Rollback de la tâche 13.
   5. Dernier déploiement sur Supabase : jdr-book-bigose6fl. Retour arrière si la tâche 5 échoue : remettre les adresses Supabase en Production, puis redéployer.
   6. Site en ligne (200), 4 portraits servis depuis R2 (200).
-  7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle reste à confirmer.
+  7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle a été confirmée ensuite (voir plus bas).
 
 - **Next.js mis à jour en 16.5.1 sur `dev`** (commit `c73b06c`, non poussé) : `tsc`, 114 tests, `next build` et `next start` OK. L'audit npm ne signale plus de faille sur `next`. React reste en 19.2.4.
 - **Mise à jour reportée en production** (accord d'Adrien) : commit `f7eb78e` sur `main`, préparé dans une copie de travail temporaire à partir du lot 1 seul (40 tests, `tsc`, build, `next start` OK). Vercel a déployé avec succès (jdr-book-qws7n9q71, `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`). Le site répond normalement (accueil 200, pages privées vers la connexion).
 - **Nouvelle cible d'Instant Rollback pour la tâche 13 : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`** (lot 1 sur Neon, Next 16.5.1). L'ancienne cible `dpl_A57YzS4Nm9suJTChfD3t5PfmETny` reste valable, mais elle tourne en Next 16.2.10, qui a des failles.
 - `main` fusionné dans `dev` (114 tests OK).
+- **Première écriture sur Neon confirmée** : Adrien a vérifié sur téléphone l'affichage (fiches, portraits) et une modification remise ensuite.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
-2. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
-3. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
-4. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+1. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
+2. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
+3. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
 - La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
