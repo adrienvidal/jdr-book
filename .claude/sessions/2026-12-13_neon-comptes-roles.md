@@ -76,7 +76,7 @@ Autres points :
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
 - Les reports des sessions précédentes (colonnes `*Max`, lâcher un objet, réordonner, champ `sorts`, lots 3 à 5, optionnels landing et vidéos) vivent maintenant dans `reste-a-faire.md`.
 - Question restée sans réponse : Adrien invite-t-il lui-même les joueurs par la page MJ, ou Claude crée-t-il les comptes à partir de sa liste « adresse → fiche » ?
-- Archivage proposé, en attente de l'accord d'Adrien : `2026-07-19`, `2026-07-20` et `2026-07-21` vers `archive/` (leurs points ouverts sont reportés dans `reste-a-faire.md`).
+- Archivage fait avec l'accord d'Adrien : `2026-07-19`, `2026-07-20` et `2026-07-21` déplacées dans `archive/` (points ouverts dans `reste-a-faire.md`).
 
 ## Blockers
 - Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
