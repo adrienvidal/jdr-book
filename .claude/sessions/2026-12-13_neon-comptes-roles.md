@@ -37,10 +37,10 @@
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-2. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
-3. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
-4. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
-5. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+1. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
+2. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
+3. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
+4. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
 - La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
