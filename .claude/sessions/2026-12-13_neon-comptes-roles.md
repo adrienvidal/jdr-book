@@ -37,14 +37,22 @@
 - **Première écriture sur Neon confirmée** : Adrien a vérifié sur téléphone l'affichage (fiches, portraits) et une modification remise ensuite.
 - **Notes et Histoire privées** (décision d'Adrien, sur ma reco) : un joueur ne voit plus les Notes, Passé, Traits, Liens et Présages des autres fiches. Le serveur vide ces champs dans `getCharacter` et `listCharacters`, donc ils n'arrivent pas au navigateur. Le joueur et le MJ les voient toujours. Test ajouté (115 tests), build OK, vérifié dans le navigateur à 390 px avec un joueur de test en base locale (retiré ensuite). Sur `dev`, non poussé.
 - **Blocker SMTP levé** : Adrien a créé le mot de passe d'application Google `cairn-jdr` sur contact@viloris.io et l'a mis dans Vercel. `SMTP_USER` (Config) en Production et Preview, `SMTP_PASS` (Secret) en Production et en Preview. Pas de redéploiement : le lot 1 n'envoie pas d'e-mail. Le code a été collé une fois dans la conversation : conseil donné de le régénérer (à confirmer par Adrien).
+- **Tâche 13 faite : comptes en production** (demande d'Adrien, tout enchaîné) :
+  1. Vercel (CLI déjà connectée) : `BETTER_AUTH_SECRET` nouveau, différent en Production et en Preview ; `BETTER_AUTH_URL=https://jdr-book.vercel.app` en Production seulement (la preview se fie aux `trustedOrigins` Vercel).
+  2. Neon `dev` : migration `add_auth_and_roles` (6 en tout), compte MJ contact@viloris.io.
+  3. `dev` poussé, preview jdr-book-auie27xam testée via `vercel curl` (preview protégée) : e-mail reçu dans contact@viloris.io, connexion par code OK, `/mj` 200 avec les fiches et la section Joueurs. Invitation et lecture seule non refaites sur la preview (couvertes par les tests et le contrôle navigateur local).
+  4. Neon `main` : même migration, même compte MJ.
+  5. `dev` fusionné dans `main` (`1c624f3`), déployé (`dpl_7hMpReGVJyQLodovtLiRfrMSnogS`). Site 200, pages privées vers la connexion, code envoyé et reçu depuis la production.
+  6. Comptages production après coup : Campaign=1 Character=4 Item=45 Note=3 User=1.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Tâche 13, comptes en production**, quelques jours avant une partie. Le SMTP est prêt dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). **Adresses des comptes (décision d'Adrien)** : pour l'instant, tout passe par contact@viloris.io. Compte MJ = contact@viloris.io ; chaque joueur reçoit une variante `contact+<prénom>@viloris.io` (une adresse = un compte, les variantes arrivent dans la même boîte). Les vraies adresses des joueurs viendront plus tard. Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
-2. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
+2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
+3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
+4. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
-- La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
 - Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
 - `/simplify` n'a pas été lancé avant les commits de code.
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
