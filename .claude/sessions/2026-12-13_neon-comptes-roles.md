@@ -56,6 +56,7 @@
 - Base locale recopiée depuis la production Neon : 0 différence, comptes de test reliés. 0 portrait Supabase en local et en production.
 - Mis en ligne : `main` `64f2808`, déploiement réussi ; `/` 200, bandeau 200, pages privées vers la connexion, code envoyé.
 - `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` retirées de Vercel (Production et Preview), sur accord d'Adrien.
+- `.env.prod-source` : adresses Supabase supprimées ; il ne gardait que les clés R2 (seule copie locale), renommé `.env.r2`, lu par aucun script.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
@@ -63,7 +64,7 @@ Priorités de la prochaine session, dans cet ordre :
 2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
-   - Adrien : supprimer le projet Supabase dans son tableau de bord, et le fichier local `.env.prod-source` ;
+   - Adrien : supprimer le projet Supabase dans son tableau de bord ;
    - vérifier `DATABASE_URL` et `DIRECT_URL` « Preview » générales de Vercel (147 jours) : sans doute Supabase, les retirer.
 
 Autres points :
