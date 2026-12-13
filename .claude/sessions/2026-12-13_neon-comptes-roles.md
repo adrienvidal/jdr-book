@@ -260,3 +260,23 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 1. Prévenir la table : chacun règle son PV max (bouton « Mes PV sont au max » dans la fenêtre des PV).
 2. Sofiane essaie sur son ordinateur : panneau Livre / Combat, dé, glisser-déposer.
 3. Non vérifié connecté en production (pas de session MJ de ce côté) : un premier passage d'Adrien sur `/mj` le confirme.
+
+## Fin de session (nuit du 13 au 14)
+
+### Réalisé
+- Toute la table s'est connectée (constaté en base de production) : Coltar, Lotus, Sofiane (MJ), Elayne, Kezac. **Blocker levé** : les 2 joueurs « jamais connectés » le sont maintenant ; plus besoin de renvoyer d'invitation (points des sections « Joueurs rangée » et « Réglages de la table » fermés).
+- Mise en ligne des lots A à D, du panneau latéral, de l'historique du dé en pastilles et du Livre d'exemples (voir « Mise en ligne »).
+
+### Reste à faire (priorité de la prochaine session)
+1. Prévenir la table : chacun règle son PV max.
+2. Premier passage d'Adrien connecté sur `/mj` en production ; puis Sofiane essaie le panneau, le dé et le glisser-déposer sur son ordinateur.
+3. Supprimer chez Google le mot de passe d'application des invitations (point 1 du début de session, toujours ouvert).
+4. Après une soirée de jeu sans souci : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel et la mémoire « APP_PASSWORD reste slip ».
+5. Fin de la tâche 6 : supprimer le projet Supabase ; vérifier les `DATABASE_URL` / `DIRECT_URL` « Preview » générales de Vercel.
+6. Point 3 (potions / rations) : attendre une demande précise de la table.
+
+### Blockers
+- Aucun.
+
+### Décisions
+- On sait qui s'est connecté (première connexion et dernière connexion par code), pas qui revient chaque jour : la session reste ouverte plusieurs jours.
