@@ -19,11 +19,12 @@
 - Base locale vérifiée à la fin : Campaign=1 Character=4 Item=45 Note=3, 0 compte.
 - Branche `dev` poussée sur GitHub.
 - **Neon** : connexion faite (`neonctl auth`). Projet `jdr-book` créé dans l'organisation perso (`org-blue-fire-11154492`, projet `odd-pine-98967068`, Francfort, Postgres 18), branches `main` et `dev`. Adresses rangées dans `.env.neon` (ignoré par git). Worktree `.superpowers/lot1` au commit `2ef066f`. Les 5 migrations sont posées sur la branche Neon `dev` (tâche 4, étape 3).
+- **Cloudflare R2** : bucket `jdr-book-portraits` créé (Europe de l'Ouest), adresse publique r2.dev active, clé limitée au bucket collée par Adrien dans `.env.prod-source`.
+- **Tâche 4 faite (répétition)** : copie Supabase vers Neon `dev` réussie. 5 portraits sur R2, Campaign=1 Character=4 Item=45 Note=3, 0 différence. L'app du lot 1, construite sur Neon `dev`, affiche les 4 fiches, la page MJ et les portraits R2 sur téléphone (390 px).
 
 ## Reste à faire
 - **Tâches manuelles du plan (4, 5, 6, 13)**, dans cet ordre :
-  1. Adrien : créer le bucket R2 `jdr-book-portraits` (adresse publique + clé limitée au bucket), installer la CLI Vercel ou passer par le tableau de bord, mot de passe SMTP.
-  2. Tâche 4 : répétition sur la branche Neon `dev`, depuis le worktree `jdr-book/.superpowers/lot1` au commit `2ef066f`.
+  1. Adrien : installer la CLI Vercel ou passer par le tableau de bord, mot de passe SMTP.
   3. Tâche 5 : bascule de production (hors partie, feu vert d'Adrien). Noter l'id du déploiement Lot 1.
   4. Tâche 6 : retirer Supabase du code après validation à l'usage. Projet Supabase gardé un mois.
   5. Tâche 13 : comptes en production, quelques jours avant une partie.
