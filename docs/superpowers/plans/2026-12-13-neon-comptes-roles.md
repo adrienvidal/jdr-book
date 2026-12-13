@@ -47,7 +47,7 @@
 - Modify: `.env.example`, `README.md` (section « Base locale »)
 
 - [ ] **Step 1:** `docker-compose.yml` with one service `db`, image `postgres:16`, port `5433:5432`, user/password/db `jdr`, named volume `jdr-db`.
-- [ ] **Step 2:** Move the production URLs out of `.env` into `.env.production.local` (git-ignored, used only by the copy script). `.env` gets `DATABASE_URL` and `DIRECT_URL` = `postgresql://jdr:jdr@localhost:5433/jdr`. Keep a copy of the old `.env` in the scratchpad before touching it.
+- [ ] **Step 2:** Move the production URLs out of `.env` into `.env.prod-source` (git-ignored, used only by the copy script). `.env` gets `DATABASE_URL` and `DIRECT_URL` = `postgresql://jdr:jdr@localhost:5433/jdr`. Keep a copy of the old `.env` in the scratchpad before touching it.
 - [ ] **Step 3:** Run `docker compose up -d && npx prisma migrate deploy`. Expected: 5 migrations applied.
 - [ ] **Step 4:** Run `npm test`. Expected: all tests pass, against the local base.
 - [ ] **Step 5:** Commit `chore(db): local Postgres in Docker for dev and tests`.
@@ -99,7 +99,7 @@
   - Check: `diffRows` on the 4 tables with `ignore: ["imageUrl", "mjImageUrl"]`; each new portrait URL answers HTTP 200; print counts per table; exit code 1 on any difference.
   - Never call a write method on the source client.
 - [ ] **Step 5:** Rehearsal on two local bases: create a second Docker database `jdr_target`, run the script from local `jdr` (seeded with a few rows, `SOURCE` host check bypassed by `--allow-local-source` for this rehearsal only) to `jdr_target`. Expected: `0 différence`. Run it again. Expected: stops with `Neon n'est pas vide`.
-- [ ] **Step 6:** Mode `--local`: source = `DATABASE_URL` of `.env.production.local` (Supabase now, Neon later, read-only), target = `.env` `DATABASE_URL`, refused unless its host is `localhost`. Empties the 4 local tables first (target only), copies rows, keeps portrait URLs unchanged (no upload), then runs the check. Run `npm run db:copie-locale`. Expected: `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`; the local `next dev` shows Coltar with his portrait.
+- [ ] **Step 6:** Mode `--local`: source = `DATABASE_URL` of `.env.prod-source` (Supabase now, Neon later, read-only), target = `.env` `DATABASE_URL`, refused unless its host is `localhost`. Empties the 4 local tables first (target only), copies rows, keeps portrait URLs unchanged (no upload), then runs the check. Run `npm run db:copie-locale`. Expected: `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`; the local `next dev` shows Coltar with his portrait.
 - [ ] **Step 7:** Commit `feat(scripts): copy Supabase data to Neon with field-by-field check`.
 
 ### Task 4: Neon project and rehearsal on a Neon branch
@@ -107,7 +107,7 @@
 Manual operations. Adrien provides the Neon account and the R2 bucket; Claude runs the commands.
 
 - [ ] **Step 1:** Create the Neon project `jdr-book`, region `aws-eu-central-1` (Frankfurt, closest to the players), production branch `main`, plus a branch `dev` from `main`. Note the pooled and direct URLs.
-- [ ] **Step 2:** Adrien creates, in the Cloudflare account used by viloris-studio, the bucket `jdr-book-portraits`, enables its public `r2.dev` URL, and creates an API token limited to this bucket (read and write). He puts the 5 R2 variables in `.env.production.local`.
+- [ ] **Step 2:** Adrien creates, in the Cloudflare account used by viloris-studio, the bucket `jdr-book-portraits`, enables its public `r2.dev` URL, and creates an API token limited to this bucket (read and write). He puts the 5 R2 variables in `.env.prod-source`.
 - [ ] **Step 3:** `DATABASE_URL=<neon dev direct> npx prisma migrate deploy`. Expected: 5 migrations.
 - [ ] **Step 4:** Run the copy from production Supabase to the Neon `dev` branch. Expected: counts `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`, 5 portraits HTTP 200.
 - [ ] **Step 5:** Point the local `next start` (port 3100) at Neon `dev` and open the 4 sheets and `/mj`: portraits shown, items and notes identical to production.
