@@ -177,7 +177,7 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 - **Plan écrit** : `docs/superpowers/plans/2026-12-13-demandes-table.md` (lots A à D, no-gos, fondrières). Code du dé 3D copié dans `docs/maquettes/de-3d.dc.html`.
 
 ### Reste à faire (cadrage → code)
-1. Coder le lot A (points 1, 2, 8), puis B (dés), C (livre + bestiaire), D (ordre de tour). Le début du lot A (`weaponSummary` + 2 tests) est sur `dev`, non commité.
+1. ~~Coder les lots A, B, C, D~~ : fait, voir la section suivante.
 2. La migration du lot A efface les PV max en production : prévenir la table.
 3. Point 3 (potions/rations) : attendre une demande précise de la table.
 
@@ -199,3 +199,26 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 - `/simplify` a été oublié avant les commits B et C ; passé avant le commit D, sur les trois lots.
 - `cc6bf46` : tous les éléments interactifs passent en Radix UI (choix en boutons, listes, onglets, menu, panneau du dé, case Épuisé·e, repli Histoire, infobulles). Noms longs gérés : nom d'arme coupé à 12rem sur le tableau MJ, avec le nom complet au survol ; il passe à la ligne sur téléphone. Seul le sélecteur « Rôle local » (local uniquement) garde une liste native.
 - Décision : shadcn avait installé un paquet npm parasite `cn` ; retiré, les imports pointent vers `@/lib/utils`.
+- `df7e083` : la main (`cursor: pointer`) sur tout élément cliquable. Tailwind v4 ne la met plus sur les boutons et Radix ne gère que le comportement. Une seule règle dans `globals.css` ; un élément désactivé garde la flèche.
+
+## Fin de session
+
+### Réalisé
+- Les 7 demandes cadrées de la table sont codées sur `dev` (lots A à D), plus la conversion Radix, les noms longs et le curseur.
+- 153 tests, `tsc` et build passent ; chaque écran vérifié au navigateur (390 px et 1280 px).
+
+### Reste à faire (priorité)
+1. Accord d'Adrien pour pousser `dev` sur `main` (mise en ligne Vercel).
+2. Appliquer en production les migrations `20261213210000_item_etat_pv_max` et `20261213220000_book_entry`. La première efface les PV max : prévenir la table que chacun règle le sien.
+3. Après la mise en ligne : faire essayer le dé, le livre et le combat à Sofiane, sur son ordinateur.
+4. Point 3 (potions / rations) : attendre une demande précise de la table.
+
+### Blockers
+- Aucun technique. La mise en ligne attend l'accord d'Adrien.
+
+### Décisions
+- Le combat reste dans le navigateur du MJ (localStorage) : pas de partage entre appareils.
+- Le livre et le bestiaire démarrent vides : le MJ écrit tout, pas de contenu SRD.
+- Ne pas créer de base fantôme : pour comparer schéma et base, `prisma migrate diff --from-url --to-schema-datamodel`.
+- Un serveur de test `next start -p 3100` resté ouvert sert l'ancien build après un nouveau `next build` : vérifier `lsof -ti :3100` avant de relancer.
+

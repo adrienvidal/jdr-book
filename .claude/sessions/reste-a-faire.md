@@ -5,13 +5,13 @@ Cocher puis retirer un item quand il est fait. Les priorités immédiates resten
 
 ## Grands chantiers
 
-- [ ] **Lot 3 : session live.** Lanceur de dés qui résout les jets roll-under (d20 sur FOR/DEX/VOL, dégâts = dé d'arme − armure), plus le temps réel. L'idée d'origine (Supabase Realtime) ne tient plus : Supabase est retiré. (2026-07-19)
-- [ ] **Lot 4 : prépa MJ** (PNJ, monstres, scénario). (2026-07-19)
+- [ ] **Lot 3 : session live.** Reste : résolution automatique des jets roll-under (d20 sur FOR/DEX/VOL, dégâts = dé d'arme − armure) et le temps réel. Le dé du MJ et l'ordre de tour existent depuis le 2026-12-13 ; les joueurs gardent leurs vrais dés (choix de la table). (2026-07-19)
+- [ ] **Lot 4 : prépa MJ.** Reste : PNJ et scénario. Le livre du MJ et le bestiaire existent depuis le 2026-12-13. (2026-07-19)
 - [ ] **Lot 5 : compendium SRD Cairn.** (2026-07-19)
 
 ## Fiche et inventaire
 
-- [ ] **Colonnes dormantes** `forceMax`, `dexMax`, `volMax`, `pvMax` : les supprimer par migration, ou les remettre au travail si un maximum revient. (2026-07-25)
+- [ ] **Colonnes dormantes** `forceMax`, `dexMax`, `volMax` : les supprimer par migration, ou les remettre au travail si un maximum revient. `pvMax` est de nouveau utilisé (repère, 2026-12-13). (2026-07-25)
 - [ ] **Lâcher un objet quand la fatigue arrive sans place libre** (règle du SRD). Parcours à concevoir. (2026-07-25)
 - [ ] **Réordonner les objets** des dix lignes : demanderait une colonne `position`. (2026-07-25)
 - [ ] **Champ `sorts`** en texte libre à côté des grimoires : le garder ou tout faire passer par les grimoires. (2026-07-25)
