@@ -59,6 +59,23 @@ model Note {
   updatedAt DateTime @updatedAt
 }
 
+// The MJ's book: potions, spells, items and creatures (the bestiary). MJ only.
+model BookEntry {
+  id          String   @id @default(cuid())
+  category    String // "potion", "sort", "objet" or "creature"
+  name        String
+  description String   @default("")
+  // creature only
+  pv          Int?
+  armure      Int?
+  force       Int?
+  dex         Int?
+  vol         Int?
+  attaques    String   @default("")
+  critique    String   @default("")
+  updatedAt   DateTime @updatedAt
+}
+
 // Réglages de la campagne (mono-campagne → un seul enregistrement, id = "main").
 model Campaign {
   id         String  @id @default("main")

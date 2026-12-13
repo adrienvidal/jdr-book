@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, Settings, Shield } from "lucide-react";
+import { ArrowLeft, BookOpen, Settings, Shield, Swords } from "lucide-react";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
@@ -98,6 +98,22 @@ export default async function MjPage() {
                 <ArrowLeft /> Accueil
               </Link>
             </Button>
+            <div className="flex items-center gap-2">
+            {/* The table's tools during play: the book (and bestiary), the turn order */}
+            <Link
+              href="/mj/livre"
+              className="flex h-11 items-center gap-2 rounded-full bg-ink/55 px-4 text-parch backdrop-blur-sm transition-colors hover:bg-ink/75"
+            >
+              <BookOpen className="size-[18px]" /> <span className="hidden sm:inline">Livre du MJ</span>
+              <span className="sr-only sm:hidden">Livre du MJ</span>
+            </Link>
+            <Link
+              href="/mj/combat"
+              className="flex h-11 items-center gap-2 rounded-full bg-ink/55 px-4 text-parch backdrop-blur-sm transition-colors hover:bg-ink/75"
+            >
+              <Swords className="size-[18px]" /> <span className="hidden sm:inline">Combat</span>
+              <span className="sr-only sm:hidden">Combat</span>
+            </Link>
             {/* Rare gestures (players, invitations) live on their own page; the dot says when one is due */}
             <Link
               href="/mj/reglages"
@@ -115,6 +131,7 @@ export default async function MjPage() {
                 {settingsLabel}
               </span>
             </Link>
+            </div>
           </div>
         </div>
 
