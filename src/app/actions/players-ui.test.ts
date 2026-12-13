@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 
 const players = vi.hoisted(() => ({
   invitePlayer: vi.fn(),
-  assignCharacter: vi.fn(),
+  setPlayerSheet: vi.fn(),
   revokePlayer: vi.fn(),
 }));
 vi.mock("@/app/actions/players", () => players);
@@ -30,9 +30,10 @@ describe("players-ui", () => {
     expect(await invitePlayerUi("a@b.c", null)).toEqual({ ok: false, error: "Une erreur est survenue. Réessaie." });
   });
 
-  test("frees the current sheet before attaching the next", async () => {
-    players.assignCharacter.mockReset().mockResolvedValue(undefined);
-    expect(await changePlayerSheetUi("u", "old", "new")).toEqual({ ok: true, value: undefined });
-    expect(players.assignCharacter.mock.calls).toEqual([["old", null], ["new", "u"]]);
+  test("changes the sheet in one server call", async () => {
+    players.setPlayerSheet.mockReset().mockResolvedValue(undefined);
+    expect(await changePlayerSheetUi("u", "new")).toEqual({ ok: true, value: undefined });
+    expect(await changePlayerSheetUi("u", null)).toEqual({ ok: true, value: undefined });
+    expect(players.setPlayerSheet.mock.calls).toEqual([["u", "new"], ["u", null]]);
   });
 });

@@ -70,6 +70,26 @@ export async function assignCharacter(characterId: string, userId: string | null
   refresh();
 }
 
+// Gives a player this sheet (null: no sheet). The current sheet is read here, not trusted from the client,
+// and freed in the same transaction as the attach, so a refusal or a crash leaves both sheets as they were.
+export async function setPlayerSheet(userId: string, characterId: string | null): Promise<void> {
+  await requireMj();
+  await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { role: true, character: { select: { id: true } } } });
+    if (!user || user.role !== "joueur") throw new Error(DENIED);
+    if (characterId) {
+      const c = await tx.character.findUnique({ where: { id: characterId }, select: { userId: true } });
+      if (!c) throw new Error("Fiche introuvable");
+      if (c.userId && c.userId !== userId) throw new Error("Fiche déjà rattachée");
+    }
+    const current = user.character?.id ?? null;
+    if (current === characterId) return;
+    if (current) await tx.character.update({ where: { id: current }, data: { userId: null } });
+    if (characterId) await tx.character.update({ where: { id: characterId }, data: { userId } });
+  });
+  refresh();
+}
+
 // Deletes the account and its sessions; the sheet stays, without owner (onDelete SetNull)
 export async function revokePlayer(userId: string): Promise<void> {
   await requireMj();

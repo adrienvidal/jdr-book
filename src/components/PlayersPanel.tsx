@@ -142,7 +142,7 @@ function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
   function onSheetChange(next: string) {
     if (next === (current ?? NONE)) return;
     start(async () => {
-      const res = await changePlayerSheetUi(player.id, current, next || null).catch(() => null);
+      const res = await changePlayerSheetUi(player.id, next || null).catch(() => null);
       if (!res || !res.ok) toast.error(res?.error ?? OFFLINE);
       else toast.success(next ? "Fiche rattachée." : "Fiche détachée.");
     });

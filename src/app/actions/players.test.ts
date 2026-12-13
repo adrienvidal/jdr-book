@@ -8,7 +8,7 @@ vi.mock("@/lib/mail", () => ({ sendMail: vi.fn(async () => {}) }));
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
 import { cleanUsers, makeUser, signIn } from "@/test/viewer-session";
-import { assignCharacter, invitePlayer, listPlayers, revokePlayer } from "@/app/actions/players";
+import { assignCharacter, invitePlayer, listPlayers, revokePlayer, setPlayerSheet } from "@/app/actions/players";
 
 const DENIED = "Accès refusé";
 const RUN = `p10-${Date.now()}`;
@@ -106,6 +106,38 @@ describe("gestion des joueurs", () => {
     await assignCharacter(c2, null);
   });
 
+  test("setPlayerSheet rattache, change de fiche en une fois et détache", async () => {
+    const c1 = await makeCharacter("Set1");
+    const c2 = await makeCharacter("Set2");
+    const owner = async (id: string) => (await prisma.character.findUniqueOrThrow({ where: { id } })).userId;
+    await setPlayerSheet(joueur, c1);
+    expect(await owner(c1)).toBe(joueur);
+    // The current sheet is read on the server: no need to free it first
+    await setPlayerSheet(joueur, c2);
+    expect(await owner(c1)).toBeNull();
+    expect(await owner(c2)).toBe(joueur);
+    await setPlayerSheet(joueur, c2);
+    expect(await owner(c2)).toBe(joueur);
+    await setPlayerSheet(joueur, null);
+    expect(await owner(c2)).toBeNull();
+  });
+
+  test("setPlayerSheet refuse sans rien changer", async () => {
+    const mine = await makeCharacter("SetMine");
+    const taken = await makeCharacter("SetTaken");
+    const other = await invitePlayer(mail("set-other"), taken).then(() =>
+      prisma.user.findUniqueOrThrow({ where: { email: mail("set-other") }, select: { id: true } }),
+    );
+    await setPlayerSheet(joueur, mine);
+    await expect(setPlayerSheet(joueur, taken)).rejects.toThrow("Fiche déjà rattachée");
+    await expect(setPlayerSheet(joueur, "fiche-inexistante")).rejects.toThrow("Fiche introuvable");
+    await expect(setPlayerSheet(mj, mine)).rejects.toThrow(DENIED);
+    await expect(setPlayerSheet("compte-inexistant", null)).rejects.toThrow(DENIED);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: mine } })).userId).toBe(joueur);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: taken } })).userId).toBe(other.id);
+    await setPlayerSheet(joueur, null);
+  });
+
   test("listPlayers ne renvoie que les joueurs, triés", async () => {
     const c = await makeCharacter("Lst");
     await assignCharacter(c, joueur);
@@ -135,6 +167,7 @@ describe("gestion des joueurs", () => {
     await expect(listPlayers()).rejects.toThrow(DENIED);
     await expect(invitePlayer(mail("x"), null)).rejects.toThrow(DENIED);
     await expect(assignCharacter("x", null)).rejects.toThrow(DENIED);
+    await expect(setPlayerSheet(joueur, null)).rejects.toThrow(DENIED);
     await expect(revokePlayer(mj)).rejects.toThrow(DENIED);
     expect(sendMailMock).not.toHaveBeenCalled();
   });
