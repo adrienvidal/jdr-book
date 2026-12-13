@@ -36,10 +36,11 @@
 - `main` fusionné dans `dev` (114 tests OK).
 - **Première écriture sur Neon confirmée** : Adrien a vérifié sur téléphone l'affichage (fiches, portraits) et une modification remise ensuite.
 - **Notes et Histoire privées** (décision d'Adrien, sur ma reco) : un joueur ne voit plus les Notes, Passé, Traits, Liens et Présages des autres fiches. Le serveur vide ces champs dans `getCharacter` et `listCharacters`, donc ils n'arrivent pas au navigateur. Le joueur et le MJ les voient toujours. Test ajouté (115 tests), build OK, vérifié dans le navigateur à 390 px avec un joueur de test en base locale (retiré ensuite). Sur `dev`, non poussé.
+- **Blocker SMTP levé** : Adrien a créé le mot de passe d'application Google `cairn-jdr` sur contact@viloris.io et l'a mis dans Vercel. `SMTP_USER` (Config) en Production et Preview, `SMTP_PASS` (Secret) en Production et en Preview. Pas de redéploiement : le lot 1 n'envoie pas d'e-mail. Le code a été collé une fois dans la conversation : conseil donné de le régénérer (à confirmer par Adrien).
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). **Adresses des comptes (décision d'Adrien)** : pour l'instant, tout passe par contact@viloris.io. Compte MJ = contact@viloris.io ; chaque joueur reçoit une variante `contact+<prénom>@viloris.io` (une adresse = un compte, les variantes arrivent dans la même boîte). Les vraies adresses des joueurs viendront plus tard. Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
+1. **Tâche 13, comptes en production**, quelques jours avant une partie. Le SMTP est prêt dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). **Adresses des comptes (décision d'Adrien)** : pour l'instant, tout passe par contact@viloris.io. Compte MJ = contact@viloris.io ; chaque joueur reçoit une variante `contact+<prénom>@viloris.io` (une adresse = un compte, les variantes arrivent dans la même boîte). Les vraies adresses des joueurs viendront plus tard. Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
 2. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
@@ -53,7 +54,7 @@ Autres points :
 
 ## Blockers
 - Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
-- Reste : le mot de passe SMTP (Adrien), nécessaire pour la tâche 13.
+- Levé ensuite : le mot de passe SMTP est dans Vercel. Plus de blocker.
 
 ## Décisions
 - Comptes par code e-mail, sur le modèle de viloris-studio (préféré au mot de passe commun + choix du personnage).
