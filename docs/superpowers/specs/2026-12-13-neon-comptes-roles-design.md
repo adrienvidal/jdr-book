@@ -68,7 +68,9 @@ Le travail se fait en deux lots, livrés et vérifiés l'un après l'autre.
 Le code ne change presque pas : Prisma reste l'ORM, le schéma reste le même.
 
 1. **Base locale dans Docker** (`docker-compose.yml`) pour développer et
-   tester les deux lots sans toucher aux vraies fiches.
+   tester les deux lots sans toucher aux vraies fiches. `npm run db:copie-locale`
+   la remplit avec une copie des vraies données (lecture seule côté production),
+   pour tester sur de vraies fiches sans risque.
 2. **Base Neon créée vide**, le schéma posé par `prisma migrate deploy` (les
    5 migrations du dépôt, identiques aux 5 appliquées en production, vérifié
    dans `_prisma_migrations` le 2026-12-13).
@@ -154,7 +156,8 @@ Une section « Joueurs » sur la page `/mj` :
   la fiche (ou « aucune, il la créera »). Un joueur n'arrive jamais sans sa fiche ;
 - l'invitation envoie un e-mail « Tu es invité au Carnet Cairn » avec un lien
   qui ouvre l'écran de connexion, e-mail déjà rempli. Chacun se connecte chez
-  lui, avant la partie ;
+  lui, avant la partie. Sur iPhone, l'app ajoutée à l'écran d'accueil ne
+  partage pas la connexion de Safari : l'e-mail dit donc « Si Cairn est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien. » ;
 - rattacher une fiche à un autre joueur, ou la détacher ;
 - retirer l'accès d'un joueur (sa fiche reste, sans propriétaire).
 
@@ -175,6 +178,10 @@ fois, avec l'adresse d'Adrien. Pas d'écran pour donner le rôle MJ.
    jours avant une partie**. Chaque joueur se connecte chez lui depuis l'e-mail.
 3. Les anciens cookies de mot de passe commun ne sont plus reconnus : chaque
    joueur revient à l'accueil et se connecte avec son e-mail.
+4. **Retour arrière** : la migration n'ajoute que des tables et une colonne
+   facultative, l'ancienne version marche donc avec la nouvelle base. En cas de
+   panne un soir de partie, revenir au déploiement précédent dans Vercel
+   (Instant Rollback) : le mot de passe commun remarche aussitôt, on corrige à froid.
 
 ## Décisions prises en conversation
 
@@ -188,6 +195,8 @@ fois, avec l'adresse d'Adrien. Pas d'écran pour donner le rôle MJ.
   commun suivi du choix de son personnage (avec un mot de passe MJ à part) :
   plus simple, mais un joueur pouvait choisir le personnage d'un autre.
 - Expéditeur : contact@viloris.io, nom « Carnet Cairn » (choix d'Adrien).
+- Seconde repasse (validée par Adrien) : phrase sur l'écran d'accueil iPhone
+  dans l'invitation, retour arrière du lot 2, copie locale des vraies données.
 - Les cinq améliorations de la repasse utilisateur (validées par Adrien) :
   e-mail d'invitation, code dans l'objet et clavier numérique, invitation et
   rattachement en un geste, lecture seule visible, « Ta fiche » en premier.

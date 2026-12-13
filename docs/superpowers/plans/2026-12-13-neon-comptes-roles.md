@@ -76,7 +76,7 @@
 
 **Files:**
 - Create: `scripts/migrate-to-neon.ts`, `scripts/migrate-lib.ts`, `scripts/migrate-lib.test.ts`
-- Modify: `package.json` (`tsx` in devDependencies, script `"migrate:neon": "tsx scripts/migrate-to-neon.ts"`), `vitest.config.ts` (include `scripts/**/*.test.ts`)
+- Modify: `package.json` (`tsx` in devDependencies, scripts `"migrate:neon": "tsx scripts/migrate-to-neon.ts"` and `"db:copie-locale": "tsx scripts/migrate-to-neon.ts --local"`), `vitest.config.ts` (include `scripts/**/*.test.ts`)
 
 **Interfaces:**
 - Produces (in `migrate-lib.ts`, pure functions):
@@ -99,7 +99,8 @@
   - Check: `diffRows` on the 4 tables with `ignore: ["imageUrl", "mjImageUrl"]`; each new portrait URL answers HTTP 200; print counts per table; exit code 1 on any difference.
   - Never call a write method on the source client.
 - [ ] **Step 5:** Rehearsal on two local bases: create a second Docker database `jdr_target`, run the script from local `jdr` (seeded with a few rows, `SOURCE` host check bypassed by `--allow-local-source` for this rehearsal only) to `jdr_target`. Expected: `0 différence`. Run it again. Expected: stops with `Neon n'est pas vide`.
-- [ ] **Step 6:** Commit `feat(scripts): copy Supabase data to Neon with field-by-field check`.
+- [ ] **Step 6:** Mode `--local`: source = `DATABASE_URL` of `.env.production.local` (Supabase now, Neon later, read-only), target = `.env` `DATABASE_URL`, refused unless its host is `localhost`. Empties the 4 local tables first (target only), copies rows, keeps portrait URLs unchanged (no upload), then runs the check. Run `npm run db:copie-locale`. Expected: `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`; the local `next dev` shows Coltar with his portrait.
+- [ ] **Step 7:** Commit `feat(scripts): copy Supabase data to Neon with field-by-field check`.
 
 ### Task 4: Neon project and rehearsal on a Neon branch
 
@@ -161,6 +162,7 @@ After Adrien validates Lot 1 in real use. The Supabase project itself stays for 
 - [ ] **Step 1: Failing tests** in `emails.test.ts`:
   - `le code figure dans l'objet` → `loginCodeMail("482913").subject === "482913 · ton code Carnet Cairn"`.
   - `l'invitation porte le lien` → `inviteMail(url).subject === "Tu es invité au Carnet Cairn"` and `text` contains `url`.
+  - `l'invitation parle de l'écran d'accueil` → `text` contains `Si Cairn est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien.`.
   - `normalizeEmail` → `" Kezac@Gmail.com "` gives `"kezac@gmail.com"`.
 - [ ] **Step 2:** Run them. Expected: FAIL. Implement `emails.ts` (sober text and HTML, parchment colours). Run. Expected: PASS.
 - [ ] **Step 3:** `npm i better-auth@1.7 nodemailer && npm i -D @types/nodemailer`. Implement `mail.ts` from viloris-studio `courrier.ts`, sender `Carnet Cairn <SMTP_USER>`.
@@ -250,3 +252,4 @@ Adrien confirms the moment, a few days before a game.
 - [ ] **Step 3:** Neon `main`: `migrate deploy` (additive), `npm run mj -- <Adrien's email>`, then merge to `main`.
 - [ ] **Step 4:** Check counts again: `Character=4`, `Item=45` (or more if the players added some), `Note=3`.
 - [ ] **Step 5:** Adrien signs in, invites the 4 players with their sheets. Write the session file.
+- [ ] **Rollback, only if sign-in fails in production:** in Vercel, Instant Rollback to the last deployment before Lot 2. The shared password works again (the migration is additive, `APP_PASSWORD` and `AUTH_SECRET` stay on Vercel until Lot 2 has run one game evening without trouble). Fix, then ship again.
