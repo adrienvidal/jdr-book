@@ -1,4 +1,4 @@
-// Pure helpers for the copy script (scripts/migrate-to-neon.ts). No database access here.
+// Pure helpers for the local copy script (scripts/copie-locale.ts). No database access here.
 
 type Row = Record<string, unknown>;
 
@@ -46,19 +46,6 @@ export function diffRows(table: string, source: Row[], target: Row[], ignore: st
     if (!sourceIds.has(String(row.id))) messages.push(`${table} ${String(row.id)} en trop dans la cible`);
   }
   return messages;
-}
-
-// Stops the copy when the target already holds data: a second run must never write.
-export function assertTargetEmpty(counts: Record<string, number>): void {
-  const filled = Object.entries(counts).filter(([, n]) => n > 0);
-  if (filled.length > 0) {
-    throw new Error(`Neon n'est pas vide : ${filled.map(([table, n]) => `${table}=${n}`).join(" ")}`);
-  }
-}
-
-// Supabase is read-only for the whole project: it can never be a copy target, in any mode.
-export function assertTargetNotSupabase(targetUrl: string): void {
-  if (new URL(targetUrl).hostname.includes("supabase")) throw new Error("La cible ne peut pas être Supabase");
 }
 
 // Local copy (--local): the user table is not copied, so a sheet attached to a player would break the foreign

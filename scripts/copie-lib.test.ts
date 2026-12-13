@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { LOCAL_IGNORED_FIELDS, assertTargetEmpty, assertTargetNotSupabase, diffRows, withoutOwners } from "./migrate-lib";
+import { LOCAL_IGNORED_FIELDS, diffRows, withoutOwners } from "./copie-lib";
 
 const char = (over: Record<string, unknown> = {}) => ({
   id: "c1",
@@ -54,29 +54,6 @@ describe("diffRows", () => {
 
   test("diffRows ignore les champs demandés", () => {
     expect(diffRows("Character", [char()], [char({ imageUrl: "https://r2.example/portraits/coltar.png" })], ["imageUrl"])).toEqual([]);
-  });
-});
-
-describe("assertTargetEmpty", () => {
-  test("assertTargetEmpty refuse une cible non vide", () => {
-    expect(() => assertTargetEmpty({ Campaign: 0, Character: 4, Item: 0, Note: 0 })).toThrow("Neon n'est pas vide : Character=4");
-  });
-
-  test("assertTargetEmpty accepte une cible vide", () => {
-    expect(() => assertTargetEmpty({ Campaign: 0, Character: 0, Item: 0, Note: 0 })).not.toThrow();
-  });
-});
-
-describe("assertTargetNotSupabase", () => {
-  test("une cible Supabase est refusée", () => {
-    expect(() => assertTargetNotSupabase("postgresql://u:p@aws-0-eu-west-3.pooler.supabase.com:6543/postgres")).toThrow(
-      "La cible ne peut pas être Supabase",
-    );
-  });
-
-  test("une cible Neon ou locale est acceptée", () => {
-    expect(() => assertTargetNotSupabase("postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb")).not.toThrow();
-    expect(() => assertTargetNotSupabase("postgresql://jdr:jdr@localhost:5433/jdr")).not.toThrow();
   });
 });
 
