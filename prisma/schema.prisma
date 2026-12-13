@@ -22,7 +22,7 @@ model Character {
   vol       Int      @default(10)
   volMax    Int      @default(10)
   pv        Int      @default(1)
-  pvMax     Int      @default(1)
+  pvMax     Int?
   armure    Int      @default(0)
   sous      Int      @default(0)
   epuise    Boolean  @default(false)
@@ -49,6 +49,7 @@ model Item {
   armorValue  Int?
   uses        Int?
   description String    @default("")
+  etat        String    @default("") // "", "endommagee" or "cassee"
 }
 
 model Note {

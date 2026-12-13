@@ -7,7 +7,9 @@ import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
 import { listPlayers } from "@/app/actions/players";
 import { uploadMjPortrait } from "@/app/actions/upload";
-import { totalPotions, totalRepas, usedSlots } from "@/lib/inventory";
+import { totalPotions, totalRepas, usedSlots, weaponSummary, type WeaponSummary } from "@/lib/inventory";
+import { EtatBadge } from "@/components/EtatIcon";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { ANIMATED_MJ_PORTRAITS } from "@/lib/animated-portraits";
@@ -175,11 +177,14 @@ export default async function MjPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {characters.map((c) => (
+                  {characters.map((c) => {
+                    const armes = weaponSummary(c.items);
+                    return (
+                    <Fragment key={c.id}>
                     <tr
-                      key={c.id}
                       className={cn(
-                        "border-b border-line/60 transition-colors last:border-0 hover:bg-primary/5",
+                        "border-b border-line/60 last:border-0",
+                        armes.length > 0 && "border-b-0",
                         c.epuise && "bg-destructive/5",
                       )}
                     >
@@ -202,7 +207,9 @@ export default async function MjPage() {
                           </span>
                         </Link>
                       </td>
-                      <td className="tabular-nums">{c.pv}</td>
+                      <td className="whitespace-nowrap tabular-nums">
+                        <PvSur pv={c.pv} max={c.pvMax} />
+                      </td>
                       <td className="tabular-nums">{c.force}</td>
                       <td className="tabular-nums">{c.dex}</td>
                       <td className="tabular-nums">{c.vol}</td>
@@ -219,7 +226,16 @@ export default async function MjPage() {
                       </td>
                       <td className="tabular-nums">{usedSlots(c.items, c.fatigue)}/10</td>
                     </tr>
-                  ))}
+                    {armes.length > 0 && (
+                      <tr className={cn("border-b border-line/60 last:border-0", c.epuise && "bg-destructive/5")}>
+                        <td colSpan={11} className="pt-0 pb-2.5 !pl-16">
+                          <Armes armes={armes} />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -248,7 +264,7 @@ export default async function MjPage() {
                   </div>
                   <Separator />
                   <dl className="grid grid-cols-3 gap-y-2 text-sm tabular-nums">
-                    <Stat label="PV" value={c.pv} />
+                    <Stat label="PV" value={<PvSur pv={c.pv} max={c.pvMax} />} />
                     <Stat label="Slots" value={`${usedSlots(c.items, c.fatigue)}/10`} />
                     <Stat label="FOR" value={c.force} />
                     <Stat label="DEX" value={c.dex} />
@@ -258,6 +274,15 @@ export default async function MjPage() {
                     <Stat label="Potions" value={orTiret(totalPotions(c.items))} />
                     <Stat label="Rations" value={orTiret(totalRepas(c.items))} />
                   </dl>
+                  {weaponSummary(c.items).length > 0 && (
+                    <>
+                      <Separator />
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">Armes</p>
+                        <Armes armes={weaponSummary(c.items)} />
+                      </div>
+                    </>
+                  )}
                 </Card>
               ))}
             </div>
@@ -282,5 +307,35 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
       <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
+  );
+}
+
+/** PV with the max as a marker: "6/9", or "6/?" while the player has not set it. */
+function PvSur({ pv, max }: { pv: number; max: number | null }) {
+  return (
+    <>
+      {pv}
+      <span className="text-muted-foreground">/{max ?? "?"}</span>
+    </>
+  );
+}
+
+/** The weapons of a character, one line: name, attack die, state. A weapon without a die shows its name alone. */
+function Armes({ armes }: { armes: WeaponSummary[] }) {
+  return (
+    <ul aria-label="Armes" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6">
+      {armes.map((w, i) => (
+        <li key={i} className="inline-flex items-center gap-1.5">
+          <span>{w.name || "Sans nom"}</span>
+          {w.attaque && (
+            <span className={cn("font-semibold tabular-nums", w.etat === "cassee" && "font-normal text-muted-foreground line-through")}>
+              {w.attaque}
+            </span>
+          )}
+          {w.count > 1 && <span className="text-muted-foreground">×{w.count}</span>}
+          <EtatBadge etat={w.etat} />
+        </li>
+      ))}
+    </ul>
   );
 }

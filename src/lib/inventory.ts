@@ -137,3 +137,34 @@ export function formatAttaque(degats: string | null | undefined, bonus: number):
 export function isRationName(name: string): boolean {
   return /^rations?\b/i.test(name.trim());
 }
+
+/** Item state: a marker only, nothing is computed from it. */
+export const ETATS = ["", "endommagee", "cassee"] as const;
+export type Etat = (typeof ETATS)[number];
+export function isEtat(v: unknown): v is Etat {
+  return typeof v === "string" && (ETATS as readonly string[]).includes(v);
+}
+/** Only weapons and armour can be damaged or broken. */
+export const hasEtat = (kind: string) => kind === "arme" || kind === "armure";
+
+export type WeaponSummary = { name: string; attaque: string; etat: string; count: number };
+
+/**
+ * Weapons of a character for the MJ page: items of kind "arme", in inventory
+ * order. Identical weapons (same name, die, bonus and state) merge into one entry.
+ * An empty `attaque` means the weapon has no die yet.
+ */
+export function weaponSummary(
+  items: { name: string; kind?: string; degats?: string | null; bonus: number; etat?: string }[],
+): WeaponSummary[] {
+  const out: WeaponSummary[] = [];
+  for (const i of items) {
+    if (i.kind !== "arme") continue;
+    const attaque = formatAttaque(i.degats, i.bonus);
+    const etat = i.etat ?? "";
+    const same = out.find((w) => w.name === i.name && w.attaque === attaque && w.etat === etat);
+    if (same) same.count++;
+    else out.push({ name: i.name, attaque, etat, count: 1 });
+  }
+  return out;
+}

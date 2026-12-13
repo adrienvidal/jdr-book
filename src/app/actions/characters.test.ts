@@ -75,6 +75,20 @@ test("cycle de vie d'un personnage", async () => {
   expect(await getCharacter(id)).toBeNull();
 });
 
+test("état d'un objet et PV max : valeurs permises seulement", async () => {
+  const id = await create("Cassandre");
+  await addItem(id, { name: "épée", slots: 1, kind: "arme" });
+  const item = await prisma.item.findFirstOrThrow({ where: { characterId: id } });
+  await updateItem(item.id, { etat: "cassee" });
+  expect((await prisma.item.findUniqueOrThrow({ where: { id: item.id } })).etat).toBe("cassee");
+  await expect(updateItem(item.id, { etat: "brisee" })).rejects.toThrow();
+  await updateCharacter(id, { pvMax: 7 });
+  await updateCharacter(id, { pvMax: null });
+  expect((await prisma.character.findUniqueOrThrow({ where: { id } })).pvMax).toBeNull();
+  await expect(updateCharacter(id, { pvMax: 0 })).rejects.toThrow();
+  await expect(updateCharacter(id, { pvMax: "9" })).rejects.toThrow();
+});
+
 describe("rôles", () => {
   let aliceChar: string;
   let bobChar: string;

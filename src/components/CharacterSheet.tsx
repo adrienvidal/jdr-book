@@ -59,12 +59,15 @@ function StatBox({
   label,
   full,
   value,
+  sur,
   highlight = false,
   onOpen,
 }: {
   label: string;
   full: string;
   value: number;
+  /** PV only: the max as a marker ("/7", or "/?" while not set). */
+  sur?: string;
   highlight?: boolean;
   /** Absent = lecture seule : la boîte n'est plus qu'un affichage. */
   onOpen?: () => void;
@@ -73,8 +76,8 @@ function StatBox({
   return (
     <Tag
       {...(onOpen
-        ? { type: "button" as const, onClick: onOpen, "aria-label": `${full} : ${value} — ajuster` }
-        : { "aria-label": `${full} : ${value}`, role: "group" })}
+        ? { type: "button" as const, onClick: onOpen, "aria-label": `${full} : ${value}${sur ? ` sur ${sur}` : ""} — ajuster` }
+        : { "aria-label": `${full} : ${value}${sur ? ` sur ${sur}` : ""}`, role: "group" })}
       className={cn(
         // `min-w-0` n'est pas cosmétique : sans lui, `flex-1` ne peut pas
         // descendre sous la largeur de son contenu, et la quatrième boîte
@@ -96,6 +99,7 @@ function StatBox({
         <span className={cn("text-xl font-semibold tabular-nums", highlight && "text-primary")}>
           {value}
         </span>
+        {sur && <span className="text-sm tabular-nums text-muted-foreground">/{sur}</span>}
       </span>
     </Tag>
   );
@@ -120,6 +124,7 @@ function StatDialog({
   lockedNote,
   note,
   saisieDirecte = false,
+  children,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -132,6 +137,7 @@ function StatDialog({
   lockedNote?: string;
   note?: string;
   saisieDirecte?: boolean;
+  children?: React.ReactNode;
 }) {
   const plafond = max ?? Number.MAX_SAFE_INTEGER;
   return (
@@ -190,11 +196,63 @@ function StatDialog({
           </label>
         )}
 
+        {children}
+
         {note && (
           <p className="border-t border-line/70 pt-3 text-xs text-muted-foreground">{note}</p>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/**
+ * The PV max, back as a marker only (July: no max at all; December: the table
+ * asked for it). It never caps the + of the PV. While it is not set, one tap
+ * sets it to the current PV, worded so a wounded player does not tap it.
+ */
+function PvMax({ pv, max, onMax }: { pv: number; max: number | null; onMax: (n: number | null) => void }) {
+  return (
+    <div className="space-y-3 border-t border-line/70 pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">Maximum</span>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-lg"
+            onClick={() => onMax(max === null ? Math.max(1, pv) : Math.max(1, max - 1))}
+            disabled={max !== null && max <= 1}
+            aria-label="Maximum : moins un"
+          >
+            <Minus />
+          </Button>
+          <span className="w-10 text-center text-lg font-semibold tabular-nums" aria-live="polite">
+            {max ?? "?"}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-lg"
+            onClick={() => onMax(max === null ? Math.max(1, pv) : max + 1)}
+            aria-label="Maximum : plus un"
+          >
+            <Plus />
+          </Button>
+        </div>
+      </div>
+      {max === null && pv >= 1 && (
+        <Button type="button" className="h-11 w-full" onClick={() => onMax(pv)}>
+          Mes PV sont au max : {pv}
+        </Button>
+      )}
+      {max !== null && pv > max && (
+        <p className="text-xs text-muted-foreground">Au-dessus du maximum : c&apos;est permis (effet magique, potion…).</p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Le maximum est un repère : le + des PV ne s&apos;y arrête pas. Au repos, on remonte jusqu&apos;à lui.
+      </p>
+    </div>
   );
 }
 
@@ -355,6 +413,7 @@ export function CharacterSheet({
     vol: character.vol,
     pv: character.pv,
   });
+  const [pvMax, setPvMax] = useState<number | null>(character.pvMax);
   const [armure, setArmure] = useState(character.armure);
   const [sous, setSous] = useState(character.sous);
   const [ouverte, setOuverte] = useState<StatKey | null>(null);
@@ -369,6 +428,7 @@ export function CharacterSheet({
     dex: character.dex,
     vol: character.vol,
     pv: character.pv,
+    pvMax: character.pvMax,
     passe: character.passe,
     traits: character.traits,
     sorts: character.sorts,
@@ -400,7 +460,7 @@ export function CharacterSheet({
    * finie, avec la valeur d'arrivée. L'affichage, lui, reste instantané.
    */
   const minuteurs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  function persisteApresRafale(field: string, value: number) {
+  function persisteApresRafale(field: string, value: number | null) {
     clearTimeout(minuteurs.current[field]);
     minuteurs.current[field] = setTimeout(() => saveField(field, value), 400);
   }
@@ -413,6 +473,11 @@ export function CharacterSheet({
     const v = Math.max(0, valeur);
     setStats((s) => ({ ...s, [key]: v }));
     persisteApresRafale(key, v);
+  }
+
+  function changePvMax(n: number | null) {
+    setPvMax(n);
+    persisteApresRafale("pvMax", n);
   }
 
   function changeArmure(n: number) {
@@ -565,6 +630,7 @@ export function CharacterSheet({
               label={s.label}
               full={s.full}
               value={s.key === "pv" ? pvAffiches : stats[s.key]}
+              sur={s.key === "pv" ? String(pvMax ?? "?") : undefined}
               highlight={s.key === "pv"}
               onOpen={readOnly ? undefined : () => setOuverte(s.key)}
             />
@@ -581,7 +647,9 @@ export function CharacterSheet({
             onValue={(n) => changeStat(s.key, n)}
             locked={s.key === "pv" && plein}
             lockedNote="Inventaire plein : les PV restent à 0 tant que le personnage porte tout ça."
-          />
+          >
+            {s.key === "pv" && <PvMax pv={stats.pv} max={pvMax} onMax={changePvMax} />}
+          </StatDialog>
         ))}
 
         {readOnly ? (

@@ -5,7 +5,9 @@ import { addItem, deleteItem, updateItem } from "@/app/actions/characters";
 import {
   BONUS_MAX,
   BONUS_MIN,
+  ETATS,
   formatAttaque,
+  hasEtat,
   inventoryLines,
   isRationName,
   RATION_REPAS,
@@ -20,6 +22,7 @@ import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useEffect, useRef, useState } from "react";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
+import { ETAT_LABEL, EtatDot, EtatGlyph } from "@/components/EtatIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +41,13 @@ import {
 
 // Pas de « potion » ici : une potion a son encart et ne prend aucune ligne.
 const KINDS = ["arme", "armure", "equipement", "grimoire", "ration"];
+const KIND_LABEL: Record<string, string> = {
+  arme: "Arme",
+  armure: "Armure",
+  equipement: "Équipement",
+  grimoire: "Grimoire",
+  ration: "Ration",
+};
 
 // Le dé qu'on lance pour attaquer avec cette arme : une hache est en D8, donc on
 // jette un dé à huit faces. Les quatre dés du SRD : fronde en d4, armes légères
@@ -193,22 +203,36 @@ function ItemDialog({
   save: ReturnType<typeof useFieldSave>;
   onClose: () => void;
 }) {
+  const [kind, setKind] = useState(item?.kind ?? "equipement");
+  const [etat, setEtat] = useState(item?.etat ?? "");
   if (!item) return null;
   const k = (field: string) => `${item.id}.${field}`;
   const de = item.degats ?? "";
-  const ration = item.kind === "ration";
-  const repas = item.uses ?? 0;
+  // A ration switched from another type gets its 3 meals from the server
+  const repas = item.uses ?? RATION_REPAS;
+  const ration = kind === "ration";
+  const arme = kind === "arme";
+
+  // The type was chosen once at creation, then hidden: a wrong one could not be
+  // seen nor fixed. Local state so the fields follow the tap at once.
+  function pickKind(next: string) {
+    setKind(next);
+    const data = next === "ration" && item!.uses == null ? { kind: next, uses: RATION_REPAS } : { kind: next };
+    save(k("kind"), next, () => updateItem(item!.id, data));
+  }
+  function pickEtat(next: string) {
+    setEtat(next);
+    save(k("etat"), next, () => updateItem(item!.id, { etat: next }));
+  }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xs">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xs overflow-y-auto">
         <DialogTitle className="font-cairn text-2xl">
           {ligne ? `Ligne ${ligne}` : "Objet"}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          {ration
-            ? `Modifier la ration de la ligne ${ligne} : nom, repas restants, encombrement.`
-            : `Modifier l'objet de la ligne ${ligne} : nom, dé d'attaque, bonus, encombrement.`}
+          {`Modifier l'objet de la ligne ${ligne} : nom, type, état, encombrement.`}
         </DialogDescription>
 
         <div className="space-y-1.5">
@@ -225,7 +249,59 @@ function ItemDialog({
           />
         </div>
 
-        {ration ? (
+        <div className="space-y-1.5">
+          <span id="edit-type" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+            Type
+          </span>
+          <div role="radiogroup" aria-labelledby="edit-type" className="flex flex-wrap gap-1.5">
+            {KINDS.map((kd) => (
+              <button
+                key={kd}
+                type="button"
+                role="radio"
+                aria-checked={kind === kd}
+                onClick={() => pickKind(kd)}
+                className={cn(
+                  "h-11 rounded-full border px-3.5 text-sm transition-colors",
+                  kind === kd ? "border-primary bg-primary text-primary-foreground" : "border-input hover:bg-accent",
+                )}
+              >
+                {KIND_LABEL[kd]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {hasEtat(kind) && (
+          <div className="space-y-1.5">
+            <span id="edit-etat" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+              État
+            </span>
+            <div role="radiogroup" aria-labelledby="edit-etat" className="grid grid-cols-[1fr_1.4fr_1fr] gap-1.5">
+              {ETATS.map((e) => (
+                <button
+                  key={e || "intacte"}
+                  type="button"
+                  role="radio"
+                  aria-checked={etat === e}
+                  onClick={() => pickEtat(e)}
+                  className={cn(
+                    "flex h-11 items-center justify-center gap-1 rounded-lg border px-1 text-[0.8rem] transition-colors",
+                    etat !== e && "border-input hover:bg-accent",
+                    etat === e && e === "" && "border-transparent bg-[#4c5a3c] text-primary-foreground",
+                    etat === e && e === "endommagee" && "border-transparent bg-[#9a6a17] text-[#fff8ea]",
+                    etat === e && e === "cassee" && "border-primary bg-primary text-primary-foreground",
+                  )}
+                >
+                  <EtatGlyph etat={e} className="size-3.5" />
+                  {ETAT_LABEL[e] ?? "Intacte"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {ration && (
           <div className="space-y-2">
             <Counter
               key={`${item.id}.uses`}
@@ -241,7 +317,9 @@ function ItemDialog({
                 : `Une ration compte ${RATION_REPAS} repas. Elle occupe sa ligne jusqu'au retrait.`}
             </p>
           </div>
-        ) : (
+        )}
+
+        {arme && (
         <>
         <div className="space-y-1.5">
           <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
@@ -588,7 +666,7 @@ export function InventoryEditor({
                       : formatAttaque(l.item.degats, l.item.bonus)
                         ? `, dé ${formatAttaque(l.item.degats, l.item.bonus)}`
                         : ""
-                  }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""}`}
+                  }${ETAT_LABEL[l.item.etat] ? `, ${ETAT_LABEL[l.item.etat].toLowerCase()}` : ""}, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""}`}
                 >
                   <span
                     className={cn(
@@ -604,9 +682,17 @@ export function InventoryEditor({
                       {l.item.uses ?? 0} repas
                     </span>
                   ) : (
-                    <span className="w-14 shrink-0 whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground">
-                      {formatAttaque(l.item.degats, l.item.bonus) || "—"}
-                    </span>
+                    <>
+                      <EtatDot etat={l.item.etat} />
+                      <span
+                        className={cn(
+                          "w-14 shrink-0 whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground",
+                          l.item.etat === "cassee" && "line-through",
+                        )}
+                      >
+                        {formatAttaque(l.item.degats, l.item.bonus) || "—"}
+                      </span>
+                    </>
                   )}
                   {/* Redondante en petit : un objet encombrant occupe déjà deux
                       lignes visibles, dont une « ↳ ». On rend ses pixels au nom. */}
@@ -703,6 +789,7 @@ export function InventoryEditor({
       {!readOnly && (
         <>
           <ItemDialog
+            key={enEdition?.id}
             item={enEdition}
             ligne={lines.find((l) => l.kind === "item" && l.item.id === editId)?.line ?? null}
             save={save}
