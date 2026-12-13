@@ -37,6 +37,11 @@ describe("emails", () => {
     expect(mail.html).not.toContain("<img");
   });
 
+  it("l'invitation du MJ lui dit qu'il est MJ", () => {
+    expect(inviteMail("https://cairn.exemple.com", { mj: true }).text).toContain("Tu es le MJ de la table sur Cairn JDR.");
+    expect(inviteMail("https://cairn.exemple.com").text).not.toContain("Tu es le MJ");
+  });
+
   it("sans fiche, pas d'encart « Ta fiche »", () => {
     expect(inviteMail("https://cairn.exemple.com").html).not.toContain("Ta fiche");
   });

@@ -82,9 +82,11 @@ export function loginCodeMail(code: string): Mail {
 }
 
 // bannerUrl: absolute address of the banner picture; sheet: the character the invitation gives, if any
-export function inviteMail(link: string, opts: { bannerUrl?: string; sheet?: Sheet } = {}): Mail {
+// mj: the invitation goes to the game master (no sheet), with its own first line
+export function inviteMail(link: string, opts: { bannerUrl?: string; sheet?: Sheet; mj?: boolean } = {}): Mail {
   const subject = "Tu es invité sur Cairn JDR";
-  const lines = ["Ton MJ t'a ouvert un accès à Cairn JDR.", "Si Cairn JDR est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien."];
+  const first = opts.mj ? "Tu es le MJ de la table sur Cairn JDR." : "Ton MJ t'a ouvert un accès à Cairn JDR.";
+  const lines = [first,"Si Cairn JDR est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien."];
   const note = "Tu recevras ensuite un code par e-mail pour entrer. Aucun mot de passe à retenir.";
   const sheetLine = opts.sheet ? `Ta fiche : ${opts.sheet.name}\n\n` : "";
   return {
