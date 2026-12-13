@@ -35,12 +35,12 @@
 - **Nouvelle cible d'Instant Rollback pour la tâche 13 : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`** (lot 1 sur Neon, Next 16.5.1). L'ancienne cible `dpl_A57YzS4Nm9suJTChfD3t5PfmETny` reste valable, mais elle tourne en Next 16.2.10, qui a des failles.
 - `main` fusionné dans `dev` (114 tests OK).
 - **Première écriture sur Neon confirmée** : Adrien a vérifié sur téléphone l'affichage (fiches, portraits) et une modification remise ensuite.
+- **Notes et Histoire privées** (décision d'Adrien, sur ma reco) : un joueur ne voit plus les Notes, Passé, Traits, Liens et Présages des autres fiches. Le serveur vide ces champs dans `getCharacter` et `listCharacters`, donc ils n'arrivent pas au navigateur. Le joueur et le MJ les voient toujours. Test ajouté (115 tests), build OK, vérifié dans le navigateur à 390 px avec un joueur de test en base locale (retiré ensuite). Sur `dev`, non poussé.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
-2. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
-3. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+1. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). **Adresses des comptes (décision d'Adrien)** : pour l'instant, tout passe par contact@viloris.io. Compte MJ = contact@viloris.io ; chaque joueur reçoit une variante `contact+<prénom>@viloris.io` (une adresse = un compte, les variantes arrivent dans la même boîte). Les vraies adresses des joueurs viendront plus tard. Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
+2. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
 - La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
