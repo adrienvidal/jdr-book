@@ -2,6 +2,7 @@
 // invited address receives a code. Created on the first request, so the build needs neither base nor secret.
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { after } from "next/server";
@@ -11,6 +12,18 @@ import { sendMail } from "./mail";
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30;
 const CODE_LIMIT = { window: 60, max: 20 };
+
+// emailOTP routes we do not use. Left open, they would tell an invited address from an unknown one (a stored
+// code locks after 3 wrong tries, a missing one never does) and write to `verification` with no limit.
+const UNUSED_PATHS = [
+  "/email-otp/check-verification-otp",
+  "/email-otp/verify-email",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/reset-password",
+  "/email-otp/request-email-change",
+  "/email-otp/change-email",
+];
 
 // Vercel previews: their address is not BETTER_AUTH_URL (production), so allow it explicitly
 function trustedOrigins(): string[] {
@@ -22,6 +35,17 @@ function create() {
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     session: { expiresIn: THIRTY_DAYS, updateAge: 60 * 60 * 24 },
     trustedOrigins: trustedOrigins(),
+    disabledPaths: UNUSED_PATHS,
+    hooks: {
+      // Only sign-in codes exist. Any other type would store a code without sending it, for invited addresses only.
+      // Accepted residual signal: 3 wrong codes on /sign-in/email-otp lock an invited address, not an unknown
+      // one. It is noisy (the real player gets an email) and capped by CODE_LIMIT.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/email-otp/send-verification-otp" && ctx.body?.type !== "sign-in") {
+          throw new APIError("BAD_REQUEST", { message: "Seul un code de connexion peut être demandé." });
+        }
+      }),
+    },
     rateLimit: {
       enabled: true,
       storage: "database",

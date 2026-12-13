@@ -1,6 +1,6 @@
 // Emails sent from SMTP_USER through Google Workspace SMTP (SMTP_PASS: app password). Without SMTP_PASS in
 // development, or with MAIL_CONSOLE=1 (a script or local build aimed at the local base), the email prints in
-// the terminal instead.
+// the terminal instead. MAIL_CONSOLE is ignored on Vercel, so a stray variable never puts codes in its logs.
 import nodemailer from "nodemailer";
 import type { Mail } from "./emails";
 
@@ -9,7 +9,7 @@ export async function sendMail(to: string, mail: Mail): Promise<void> {
   // Google shows the app password in four groups: strip the spaces copied with it
   const pass = process.env.SMTP_PASS?.replace(/\s/g, "");
   if (!user || !pass) {
-    if (process.env.NODE_ENV === "development" || process.env.MAIL_CONSOLE === "1") {
+    if (process.env.NODE_ENV === "development" || (process.env.MAIL_CONSOLE === "1" && !process.env.VERCEL)) {
       console.log(`\n[e-mail non envoyé, pas de SMTP] à ${to} : ${mail.subject}\n${mail.text}\n`);
       return;
     }
