@@ -240,6 +240,8 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 1. Accord d'Adrien pour pousser `dev` sur `main` (lots A à D + panneau), appliquer les 2 migrations, puis lancer `scripts/livre-exemples.sql` en production.
 2. ~~Confort : au rechargement, le bouton dé glissait vers sa place~~ : corrigé, il glisse seulement avec le panneau.
 
+- Dé : les jets précédents passent sur une ligne de pastilles (« d20 · 13 », détail au survol) ; le panneau du dé garde la même hauteur du premier au cinquième jet.
+
 ### Décisions
 - La roue des réglages descend sous le portrait avec Livre et Combat (remplace le choix du 13/12 « roue en haut du bandeau »).
 - Un clic sur Livre ou Combat ouvre toujours l'onglet ; fermer = croix ou Échap.

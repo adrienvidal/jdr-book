@@ -5,6 +5,7 @@ import { DICE, type Die, type Frame, neighbor, render3d, restM, rollM, SOLIDS, t
 import { cn } from "@/lib/utils";
 import { ChoiceGroup, ChoiceItem } from "@/components/ui/choice-group";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Roll = { total: number; detail: string };
 
@@ -228,17 +229,31 @@ export function DiceRoller() {
             </span>
           </div>
 
-          {history.length > 0 && (
-            <div className="flex flex-col gap-1 border-t border-line/70 pt-2.5">
-              <span className="text-xs uppercase tracking-[0.1em] text-muted-foreground">Jets précédents</span>
+          {/* One line of chips, always there: the panel keeps its height from the first roll on */}
+          <div className="flex flex-col gap-1.5 border-t border-line/70 pt-2.5">
+            <span className="text-xs uppercase tracking-[0.1em] text-muted-foreground">Jets précédents</span>
+            <ul aria-label="Jets précédents" className="flex h-8 flex-nowrap items-center gap-1 overflow-hidden">
+              {history.length === 0 && <li className="text-sm text-muted-foreground">Aucun pour l&apos;instant</li>}
               {history.map((h, i) => (
-                <div key={i} className="flex justify-between text-[0.95rem]">
-                  <span className="text-muted-foreground">{h.detail}</span>
-                  <strong className="font-semibold tabular-nums">{h.total}</strong>
-                </div>
+                <li key={i}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span
+                        tabIndex={0}
+                        aria-label={`${h.detail} → ${h.total}`}
+                        className="flex h-8 items-center gap-0.5 rounded-full border border-line px-1.5 text-[0.85rem] whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <span className="text-muted-foreground">{h.detail.split(" : ")[0]}</span>
+                        <span aria-hidden className="text-muted-foreground">·</span>
+                        <strong className="font-semibold tabular-nums">{h.total}</strong>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">{h.detail}</TooltipContent>
+                  </Tooltip>
+                </li>
               ))}
-            </div>
-          )}
+            </ul>
+          </div>
       </PopoverContent>
     </Popover>
   );
