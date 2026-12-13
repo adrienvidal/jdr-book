@@ -30,7 +30,7 @@ function layout(c: Content): string {
 <body style="margin:0;padding:0;background:${C.parch};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.parch};"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-<tr><td style="padding:0 4px 16px;${FONT}font-size:14px;letter-spacing:0.08em;text-transform:uppercase;color:${C.muted};">Carnet Cairn</td></tr>
+<tr><td style="padding:0 4px 16px;${FONT}font-size:14px;letter-spacing:0.08em;text-transform:uppercase;color:${C.muted};">Cairn JDR</td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.border};border-radius:12px;padding:28px 26px;">
 <h1 style="margin:0 0 16px;${FONT}font-size:22px;line-height:1.25;color:${C.ink};">${escape(c.title)}</h1>
 ${c.lines.map(p).join("\n")}${code}${button}
@@ -42,8 +42,8 @@ ${c.lines.map(p).join("\n")}${code}${button}
 }
 
 export function loginCodeMail(code: string): Mail {
-  const subject = `${code} · ton code Carnet Cairn`;
-  const line = "Recopie ce code dans Cairn pour ouvrir ton carnet.";
+  const subject = `${code} · ton code Cairn JDR`;
+  const line = "Recopie ce code dans Cairn JDR pour ouvrir ton carnet.";
   const note = "Il reste valable 10 minutes. Si tu n'as rien demandé, ignore ce message : personne n'entre sans ce code.";
   return {
     subject,
@@ -53,12 +53,12 @@ export function loginCodeMail(code: string): Mail {
 }
 
 export function inviteMail(link: string): Mail {
-  const subject = "Tu es invité au Carnet Cairn";
-  const lines = ["Ton MJ t'a ouvert un accès au Carnet Cairn.", "Si Cairn est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien."];
+  const subject = "Tu es invité sur Cairn JDR";
+  const lines = ["Ton MJ t'a ouvert un accès à Cairn JDR.", "Si Cairn JDR est sur ton écran d'accueil, ouvre-le et entre ton adresse. Sinon, touche ce lien."];
   const note = "Tu recevras ensuite un code par e-mail pour entrer. Aucun mot de passe à retenir.";
   return {
     subject,
     text: `${lines.join("\n")}\n\n${link}\n\n${note}\n`,
-    html: layout({ subject, title: "Bienvenue au Carnet Cairn", lines, button: { label: "Ouvrir le Carnet Cairn", link }, note }),
+    html: layout({ subject, title: "Bienvenue sur Cairn JDR", lines, button: { label: "Ouvrir Cairn JDR", link }, note }),
   };
 }

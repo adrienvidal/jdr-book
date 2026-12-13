@@ -16,5 +16,5 @@ export async function sendMail(to: string, mail: Mail): Promise<void> {
     throw new Error("SMTP_USER ou SMTP_PASS manquant : e-mail impossible");
   }
   const transport = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
-  await transport.sendMail({ from: `Carnet Cairn <${user}>`, to, subject: mail.subject, text: mail.text, html: mail.html });
+  await transport.sendMail({ from: `Cairn JDR <${user}>`, to, subject: mail.subject, text: mail.text, html: mail.html });
 }

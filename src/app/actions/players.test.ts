@@ -56,7 +56,7 @@ describe("gestion des joueurs", () => {
     expect(sendMailMock).toHaveBeenCalledTimes(1);
     const [to, m] = sendMailMock.mock.calls[0];
     expect(to).toBe(mail("a"));
-    expect(m.subject).toBe("Tu es invité au Carnet Cairn");
+    expect(m.subject).toBe("Tu es invité sur Cairn JDR");
     expect(m.text).toContain(`/?login=1&email=${encodeURIComponent(mail("a"))}`);
   });
 

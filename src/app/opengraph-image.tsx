@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 // Carte de partage (lien collé dans Discord, iMessage, etc.).
 // Générée à la volée : dégradé sombre + titre en Pirata One (police de marque,
 // embarquée depuis le fichier co-localisé, sans dépendance réseau au runtime).
-export const alt = "Cairn — Carnet de campagne";
+export const alt = "Cairn JDR";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

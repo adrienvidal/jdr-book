@@ -314,7 +314,7 @@ function LoginDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="text-center">
-        <DialogTitle className="text-center">Cairn</DialogTitle>
+        <DialogTitle className="text-center">Cairn JDR</DialogTitle>
         {step === "email" ? (
           <>
             <DialogDescription className="text-center">
