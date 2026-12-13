@@ -247,3 +247,16 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 - Un clic sur Livre ou Combat ouvre toujours l'onglet ; fermer = croix ou Échap.
 - dnd-kit « classique » (`@dnd-kit/core` + `sortable`), pas le nouveau `@dnd-kit/react` encore en 0.x.
 - Leçon : une classe `duration-*` sans propriété de transition anime toutes les propriétés ; la poser seulement quand la page est prête.
+
+## Mise en ligne (nuit)
+
+### Réalisé
+- Migrations `20261213210000_item_etat_pv_max` et `20261213220000_book_entry` appliquées sur Neon `dev` et Neon `main` (production).
+- PV max de production effacés par la migration. Valeurs d'avant, pour retour arrière : Coltar 10, Elayne 1, Kezac 1, Lotus 1.
+- `scripts/livre-exemples.sql` lancé en production : 6 potions, 1 sort, 1 objet, 2 créatures.
+- `dev` fusionné dans `main` (`437860b`, sans conflit), 158 tests et build OK, poussé. Déploiement Vercel réussi. `/` 200 ; `/mj`, `/mj/livre`, `/mj/combat` redirigent vers la connexion sans session.
+
+### Reste à faire
+1. Prévenir la table : chacun règle son PV max (bouton « Mes PV sont au max » dans la fenêtre des PV).
+2. Sofiane essaie sur son ordinateur : panneau Livre / Combat, dé, glisser-déposer.
+3. Non vérifié connecté en production (pas de session MJ de ce côté) : un premier passage d'Adrien sur `/mj` le confirme.
