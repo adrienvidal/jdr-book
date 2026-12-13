@@ -197,3 +197,5 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 
 ### Décisions
 - `/simplify` a été oublié avant les commits B et C ; passé avant le commit D, sur les trois lots.
+- `cc6bf46` : tous les éléments interactifs passent en Radix UI (choix en boutons, listes, onglets, menu, panneau du dé, case Épuisé·e, repli Histoire, infobulles). Noms longs gérés : nom d'arme coupé à 12rem sur le tableau MJ, avec le nom complet au survol ; il passe à la ligne sur téléphone. Seul le sélecteur « Rôle local » (local uniquement) garde une liste native.
+- Décision : shadcn avait installé un paquet npm parasite `cn` ; retiré, les imports pointent vers `@/lib/utils`.
