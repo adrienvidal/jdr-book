@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireMj, DENIED } from "@/lib/viewer";
 import { normalizeEmail, inviteMail } from "@/lib/emails";
 import { sendMail } from "@/lib/mail";
+import { siteUrl } from "@/lib/site-url";
 
 export type Player = { id: string; email: string; characterId: string | null; characterName: string | null };
 
@@ -28,8 +29,7 @@ export async function listPlayers(): Promise<Player[]> {
 // A mail failure keeps the account: the result tells the UI so the MJ can pass the word himself.
 export async function invitePlayer(rawEmail: string, characterId: string | null): Promise<{ emailSent: boolean }> {
   await requireMj();
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!site) throw new Error("NEXT_PUBLIC_SITE_URL manquant : invitation impossible");
+  const site = siteUrl();
   const email = normalizeEmail(rawEmail);
   if (!email.includes("@")) throw new Error("Adresse e-mail invalide");
   await prisma.$transaction(async (tx) => {

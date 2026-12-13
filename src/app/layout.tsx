@@ -2,14 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Pirata_One, EB_Garamond } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { findSiteUrl } from "@/lib/site-url";
 
 // URL de base pour les liens absolus des cartes de partage (Open Graph).
-// Priorité : variable explicite → domaine de prod Vercel → localhost en dev.
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+// Même source que les liens d'invitation (src/lib/site-url.ts), localhost en dev.
+const siteUrl = findSiteUrl() ?? "http://localhost:3000";
 
 const cairnDisplay = Pirata_One({
   weight: "400",

@@ -60,6 +60,19 @@ describe("gestion des joueurs", () => {
     expect(m.text).toContain(`/?login=1&email=${encodeURIComponent(mail("a"))}`);
   });
 
+  test("sans NEXT_PUBLIC_SITE_URL, le lien d'invitation prend le domaine de production Vercel", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("BETTER_AUTH_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "jdr.vercel.app");
+    try {
+      await invitePlayer(mail("vercel"), null);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const [, m] = sendMailMock.mock.calls[0];
+    expect(m.text).toContain(`https://jdr.vercel.app/?login=1&email=${encodeURIComponent(mail("vercel"))}`);
+  });
+
   test("inviter deux fois la même adresse est refusé", async () => {
     await invitePlayer(mail("dup"), null);
     await expect(invitePlayer(`  ${mail("DUP")} `, null)).rejects.toThrow("Adresse déjà invitée");
