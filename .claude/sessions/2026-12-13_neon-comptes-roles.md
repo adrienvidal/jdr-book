@@ -139,3 +139,27 @@ Autres points :
 
 ### Décisions
 - Les gestes rares du MJ vont sur `/mj/reglages`, derrière la roue. La page MJ ne garde que le jeu.
+
+## Suite : cadrage des nouvelles demandes de la table (soir)
+
+Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, coder à la fin**.
+
+### Réalisé
+- **Données corrigées en production** (accord d'Adrien) : 4 objets passés en type `arme` : Hache de Coltar (`cms06u22100050n1q0o3kcymv`, avant `equipement`), Bâton de Lotus (`cmxkkexhe000ll5042susuwo3`, avant `equipement`), Arme de jet de Lotus (`cmxkkf8l6000nl504z9qthq2b`, avant `equipement`), Épée courte de Lotus (`cmxkrxrqb0004l907ny8b1t65`, avant `armure`). Même chose en base locale. Les 17 armes des 4 PJ sont maintenant de type `arme`.
+- Canevas du point 1 : https://claude.ai/artifact/Uabn3nVHbZ3bMepnZ8kskP (A, B, C pour les armes ; T1, T2 pour le type).
+- Code commencé puis mis en pause (non commité, sur `dev`) : `weaponSummary()` dans `src/lib/inventory.ts` + 2 tests dans `inventory.test.ts` (passent).
+
+### Décisions (cadrage)
+1. **Armes sur la page MJ** : une ligne d'armes sous chaque PJ (maquette A), cartes téléphone aussi. Arme = objet de type `arme`, doublons regroupés (×2), « dé ? » si pas de dé. **Type d'objet en boutons** dans la fenêtre de l'objet (maquette T1) : Arme · Armure · Équipement · Grimoire · Ration ; dé + bonus pour une arme, repas pour une ration. Raison : le type se choisissait à l'ajout puis devenait invisible.
+2. **Endommagée / Cassée** : repère seul (aucun calcul), sur armes et armures. Trois boutons Intacte · Endommagée · Cassée dans la fenêtre de l'objet. Visible sur la ligne d'inventaire et la page MJ ; dé barré si cassée. Joueur et MJ le changent. Migration : un champ d'état sur `Item`.
+3. **Potions / rations** : **mis de côté**, demande trop vague. Constat en base : les 4 joueurs rangent leurs rations dans l'encart Potions ; les potions à effet (anti-feu, invisibilité) sont en équipement ; « Ration avariée » existe.
+4. **Dés** : les joueurs gardent leurs vrais dés ; **seul le MJ lance dans l'app**. Bouton dé flottant sur la page MJ → petit panneau. Un seul dé (d4 d6 d8 d10 d12 d20), bonus/malus par −/+, résultat « brut ± bonus = total », 5 derniers jets en mémoire de page (rien en base, pas de temps réel).
+5. **Livre MJ** : démarre vide, le MJ écrit tout, privé au MJ. Bouton « Donner à… » qui copie une entrée dans l'inventaire d'un PJ (un sort → un grimoire). Onglets Potions, Sorts, Objets, **Créatures**.
+6. **Running order** = **ordre de tour en combat**. Le MJ range à la main (PJ en tête par défaut). PJ d'un clic, créatures piochées dans le bestiaire avec PV à décompter. Visible du MJ seul.
+7. **Bestiaire** : démarre vide, le MJ écrit tout. C'est le 4e onglet du livre MJ (fiche : nom, PV, armure, FOR, DEX, VOL, attaques, critique, description).
+8. **PV max** : revient **pour les PV seulement** (revient sur la décision de juillet), repère « 7/9 » sans plafond, réglable par joueur et MJ. Les `pvMax` actuels (Coltar 10, autres 1, valeurs de juillet) seront **effacés** : affichage « PV/? » jusqu'au réglage. Demande sans doute `pvMax` nullable.
+
+### Reste à faire (cadrage → code)
+1. Maquettes sur canevas pour les points 2, 4, 5+7, 6 et 8 (le MJ joue sur ordinateur : bureau d'abord).
+2. Plan d'implémentation par lots, puis code à la fin. Ordre pressenti : lot A (points 1, 2, 8), lot B (dés), lot C (livre MJ + bestiaire), lot D (ordre de tour).
+3. Point 3 (potions/rations) : attendre une demande précise de la table.
