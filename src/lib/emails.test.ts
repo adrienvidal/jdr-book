@@ -19,6 +19,28 @@ describe("emails", () => {
     );
   });
 
+  it("l'invitation montre le bandeau et la fiche du joueur", () => {
+    const mail = inviteMail("https://cairn.exemple.com", {
+      bannerUrl: "https://cairn.exemple.com/email/capuche.jpg",
+      sheet: { name: "Lotus <3", imageUrl: "https://r2.exemple.com/lotus.webp" },
+    });
+    expect(mail.html).toContain('src="https://cairn.exemple.com/email/capuche.jpg"');
+    expect(mail.html).toContain('src="https://r2.exemple.com/lotus.webp"');
+    expect(mail.html).toContain("Ta fiche");
+    expect(mail.html).toContain("Lotus &lt;3");
+    expect(mail.text).toContain("Ta fiche : Lotus <3");
+  });
+
+  it("une fiche sans portrait garde son nom, sans image", () => {
+    const mail = inviteMail("https://cairn.exemple.com", { sheet: { name: "Kezac", imageUrl: null } });
+    expect(mail.html).toContain("Kezac");
+    expect(mail.html).not.toContain("<img");
+  });
+
+  it("sans fiche, pas d'encart « Ta fiche »", () => {
+    expect(inviteMail("https://cairn.exemple.com").html).not.toContain("Ta fiche");
+  });
+
   it("normalizeEmail retire les espaces et met en minuscules", () => {
     expect(normalizeEmail(" Kezac@Gmail.com ")).toBe("kezac@gmail.com");
   });

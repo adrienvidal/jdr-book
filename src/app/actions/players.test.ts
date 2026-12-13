@@ -58,6 +58,9 @@ describe("gestion des joueurs", () => {
     expect(to).toBe(mail("a"));
     expect(m.subject).toBe("Tu es invité sur Cairn JDR");
     expect(m.text).toContain(`/?login=1&email=${encodeURIComponent(mail("a"))}`);
+    // The invitation shows the banner hosted on the site and the player's sheet
+    expect(m.html).toContain("/email/capuche.jpg");
+    expect(m.text).toContain("Ta fiche : Inv1");
   });
 
   test("sans NEXT_PUBLIC_SITE_URL, le lien d'invitation prend le domaine de production Vercel", async () => {

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireMj, DENIED } from "@/lib/viewer";
-import { normalizeEmail, inviteMail } from "@/lib/emails";
+import { normalizeEmail, inviteMail, type Sheet } from "@/lib/emails";
 import { sendMail } from "@/lib/mail";
 import { siteUrl } from "@/lib/site-url";
 
@@ -32,21 +32,25 @@ export async function invitePlayer(rawEmail: string, characterId: string | null)
   const site = siteUrl();
   const email = normalizeEmail(rawEmail);
   if (!email.includes("@")) throw new Error("Adresse e-mail invalide");
-  await prisma.$transaction(async (tx) => {
+  // The sheet shown in the invitation (name and portrait), read in the same transaction as the link
+  const sheet = await prisma.$transaction(async (tx) => {
     if (await tx.user.findUnique({ where: { email }, select: { id: true } })) throw new Error("Adresse déjà invitée");
     const id = randomUUID();
+    let found: Sheet | undefined;
     if (characterId) {
-      const c = await tx.character.findUnique({ where: { id: characterId }, select: { userId: true } });
+      const c = await tx.character.findUnique({ where: { id: characterId }, select: { userId: true, name: true, imageUrl: true } });
       if (!c) throw new Error("Fiche introuvable");
       if (c.userId) throw new Error("Fiche déjà rattachée");
+      found = { name: c.name, imageUrl: c.imageUrl };
     }
     await tx.user.create({ data: { id, email, name: email.split("@")[0], emailVerified: true, role: "joueur" } });
     if (characterId) await tx.character.update({ where: { id: characterId }, data: { userId: id } });
+    return found;
   });
   refresh();
   const link = `${site}/?login=1&email=${encodeURIComponent(email)}`;
   try {
-    await sendMail(email, inviteMail(link));
+    await sendMail(email, inviteMail(link, { bannerUrl: `${site}/email/capuche.jpg`, sheet }));
     return { emailSent: true };
   } catch (e) {
     // Never log the link: it carries the address
