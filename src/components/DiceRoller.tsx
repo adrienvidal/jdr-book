@@ -148,8 +148,8 @@ export function DiceRoller() {
       <PopoverTrigger
         aria-label={open ? "Fermer le dé" : "Lancer un dé"}
         title="Lancer un dé"
-        // Left of the MJ side panel when it pushes the page
-        className="fixed right-[calc(var(--mj-panel-offset,0px)+1rem)] bottom-4 z-50 grid size-[60px] place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-[right,scale] duration-[260ms] ease-[cubic-bezier(.22,1,.36,1)] hover:scale-105 sm:right-[calc(var(--mj-panel-offset,0px)+1.5rem)] sm:bottom-6"
+        // Left of the MJ side panel when it pushes the page; slides there only once the MJ page is painted
+        className="fixed right-[calc(var(--mj-panel-offset,0px)+1rem)] bottom-4 z-50 grid size-[60px] place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-[scale] in-data-[mj-ready]:transition-[right,scale] duration-[260ms] ease-[cubic-bezier(.22,1,.36,1)] hover:scale-105 sm:right-[calc(var(--mj-panel-offset,0px)+1.5rem)] sm:bottom-6"
       >
         <Dices className="size-7" />
       </PopoverTrigger>

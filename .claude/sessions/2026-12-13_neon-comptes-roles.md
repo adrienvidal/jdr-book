@@ -238,7 +238,7 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 
 ### Reste à faire
 1. Accord d'Adrien pour pousser `dev` sur `main` (lots A à D + panneau), appliquer les 2 migrations, puis lancer `scripts/livre-exemples.sql` en production.
-2. Confort : au rechargement avec le panneau ouvert, le bouton dé glisse une fois vers sa place.
+2. ~~Confort : au rechargement, le bouton dé glissait vers sa place~~ : corrigé, il glisse seulement avec le panneau.
 
 ### Décisions
 - La roue des réglages descend sous le portrait avec Livre et Combat (remplace le choix du 13/12 « roue en haut du bandeau »).

@@ -92,6 +92,15 @@ export function MjPanelProvider({ pcs, children }: { pcs: Pc[]; children: React.
     else localStorage.removeItem(TAB_KEY);
   }, [tab, loaded]);
 
+  // Tells the die it may slide with the panel: not before, or it slides on every reload
+  useEffect(() => {
+    if (!ready) return;
+    document.documentElement.dataset.mjReady = "";
+    return () => {
+      delete document.documentElement.dataset.mjReady;
+    };
+  }, [ready]);
+
   useEffect(() => {
     if (fight) localStorage.setItem(FIGHT_KEY, JSON.stringify(fight));
   }, [fight]);
