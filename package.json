@@ -10,7 +10,8 @@
     "test": "vitest run",
     "mj": "tsx scripts/create-mj.ts",
     "db:copie-locale": "tsx scripts/copie-locale.ts",
-    "comptes:locaux": "tsx scripts/comptes-locaux.ts"
+    "comptes:locaux": "tsx scripts/comptes-locaux.ts",
+    "invitations": "tsx scripts/invitations.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

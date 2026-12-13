@@ -53,17 +53,24 @@
 - **Barre « Rôle local » déplacée en bas à droite** (commit `3820511`, `dev` seulement) : en bas à gauche, elle était sous le voile de la fenêtre de connexion et sous le badge Next.js. Vérifiée avec la fenêtre ouverte : clic, choix de Lotus, table ouverte. Sessions locales vidées pour ce test.
 - `AGENTS.md` réécrit par `next dev` (Next 16.5.1), commité tel quel.
 - **Tâche 6 avancée (sur décision d'Adrien, sans attendre le 13/01)** : commit `560c681`. Supabase retiré du code : script de migration, client, paquet, hôte d'images. `npm run db:copie-locale` lit maintenant la production Neon (`NEON_MAIN_DIRECT` de `.env.neon`, lecture seule) au lieu de Supabase. Copie de travail `.superpowers/lot1` retirée. 120 tests (4 tests des gardes de migration supprimés), build OK.
+- Base locale recopiée depuis la production Neon : 0 différence, comptes de test reliés. 0 portrait Supabase en local et en production.
+- Mis en ligne : `main` `64f2808`, déploiement réussi ; `/` 200, bandeau 200, pages privées vers la connexion, code envoyé.
+- `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` retirées de Vercel (Production et Preview), sur accord d'Adrien.
+- Fin de session : backlog `reste-a-faire.md` créé avec les points ouverts des sessions de juillet ; les points caducs (ancien mot de passe partagé, `loginAppAction`, Aelric, branche `dev`) y sont listés comme écartés.
+- `.env.prod-source` : adresses Supabase supprimées ; il ne gardait que les clés R2 (seule copie locale), renommé `.env.r2`, lu par aucun script.
+
+- **Comptes de la table refaits et invitations envoyées** (demande d'Adrien) : script `npm run invitations -- <liste> [--go] [--seulement …]` (commit `659d2e6` sur `dev`, non poussé). Mode essai par défaut, une transaction pour les comptes, puis un e-mail par compte ; le MJ reçoit « Tu es le MJ de la table ». Répété en local, 127 tests.
+  - Production : compte joueur Gmail d'Adrien supprimé ; contact@viloris.io passe MJ → joueur (Coltar) ; Sofiane MJ ; Sarah Lotus ; Solveig Elayne ; Antoine Kezac.
+  - 5 invitations envoyées depuis la machine d'Adrien, avec un mot de passe d'application Google lu dans `.env.smtp` (ignoré par git). 4 lettres de ce mot de passe se sont affichées dans une erreur.
+  - Adrien n'a plus la page MJ : c'est Sofiane.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
-2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
+1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter (sinon : `--go --seulement <adresse>` renvoie l'e-mail).
+2. **Pousser `dev`** (script d'invitations `659d2e6` et journal de session, non poussés).
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
-   - accord d'Adrien pour retirer `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` de Vercel (Vercel exige une approbation humaine) ;
-   - lancer `npm run db:copie-locale` puis `npm run comptes:locaux` (bloqué en mode auto : lecture de la prod) ; la base locale pointe encore vers les portraits Supabase ;
-   - déployer `dev` sur `main` (l'hôte d'images Supabase est retiré) ;
-   - Adrien : supprimer le projet Supabase dans son tableau de bord, et le fichier local `.env.prod-source` ;
+   - Adrien : supprimer le projet Supabase dans son tableau de bord ;
    - vérifier `DATABASE_URL` et `DIRECT_URL` « Preview » générales de Vercel (147 jours) : sans doute Supabase, les retirer.
 
 Autres points :
@@ -72,14 +79,18 @@ Autres points :
 - `/simplify` n'a pas été lancé avant les commits de code (ni le 12/12, ni aujourd'hui : Next, notes privées, renommage, rôles locaux, e-mails).
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
-- Report des sessions précédentes : colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`. Limiter les tentatives sur `loginAppAction` devient sans objet avec les comptes. `AUTH_SECRET` sur Vercel est remplacé par `BETTER_AUTH_SECRET` au lot 2.
-- Archivage de `2026-07-19_mvp-cairn-socle-fiches.md` : créer d'abord le backlog `reste-a-faire.md`, puis demander l'accord d'Adrien.
+- Les reports des sessions précédentes (colonnes `*Max`, lâcher un objet, réordonner, champ `sorts`, lots 3 à 5, optionnels landing et vidéos) vivent maintenant dans `reste-a-faire.md`.
+- Archivage fait avec l'accord d'Adrien : `2026-07-19`, `2026-07-20` et `2026-07-21` déplacées dans `archive/` (points ouverts dans `reste-a-faire.md`).
+
+- **`SMTP_PASS` régénéré** dans Vercel : confirmé par Adrien (point fermé).
 
 ## Blockers
 - Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
 - Levé ensuite : le mot de passe SMTP est dans Vercel. Plus de blocker.
 
 ## Décisions
+- Sofiane est le MJ de la table ; Adrien joue Coltar avec contact@viloris.io.
+- Les comptes de la table se gèrent depuis une liste « adresse => fiche ou MJ » avec `npm run invitations` ; la liste n'est pas versionnée (adresses personnelles).
 - Comptes par code e-mail, sur le modèle de viloris-studio (préféré au mot de passe commun + choix du personnage).
 - Pas de code de secours MJ. Expéditeur contact@viloris.io, nom « Carnet Cairn ».
 - Portraits sur Cloudflare R2 plutôt que Vercel Blob (cohérence avec viloris-studio).

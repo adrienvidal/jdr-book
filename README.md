@@ -44,4 +44,4 @@ Dev and tests run on a local Postgres in Docker, never on production.
 3. Apply the migrations: `npx prisma migrate deploy`.
 4. Run the tests: `npm test`.
 
-The production URLs go in `.env.prod-source` (git-ignored). Only the data copy script reads that file.
+The Neon URLs go in `.env.neon` (git-ignored). `npm run db:copie-locale` reads the production one to copy the data into the local base. The R2 keys are kept in `.env.r2` (git-ignored); no script reads it.
