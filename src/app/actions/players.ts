@@ -14,6 +14,7 @@ export type Player = { id: string; email: string; joined: boolean; characterId: 
 
 function refresh() {
   revalidatePath("/mj");
+  revalidatePath("/mj/reglages");
   revalidatePath("/table");
 }
 
