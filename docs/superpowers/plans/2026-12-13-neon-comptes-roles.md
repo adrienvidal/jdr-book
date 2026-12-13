@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Move the database and portraits from Supabase to Neon and Vercel Blob without losing any data, then replace the shared password with per-player accounts (email code) and two roles, joueur and MJ.
+**Goal:** Move the database and portraits from Supabase to Neon and Cloudflare R2 without losing any data, then replace the shared password with per-player accounts (email code) and two roles, joueur and MJ.
 
 **Architecture:** Two lots, each shipped and verified on its own. Lot 1 changes infrastructure only: same Prisma schema, a copy script that reads Supabase and writes Neon, a field-by-field check. Lot 2 copies the Better Auth setup of viloris-studio (emailOTP, closed sign-up) and adds a single server-side permission layer that every server action calls first.
 
-**Tech Stack:** Next.js 16.2 App Router, TypeScript strict, Prisma 6, Neon Postgres, Vercel Blob, Better Auth 1.7 (emailOTP plugin), nodemailer (Google SMTP), Vitest, Docker for the local database.
+**Tech Stack:** Next.js 16.2 App Router, TypeScript strict, Prisma 6, Neon Postgres, Cloudflare R2 (aws4fetch), Better Auth 1.7 (emailOTP plugin), nodemailer (Google SMTP), Vitest, Docker for the local database.
 
 **Spec:** `docs/superpowers/specs/2026-12-13-neon-comptes-roles-design.md`. Read it first.
 
@@ -15,7 +15,8 @@
 - npm only (`npm`, `npx`), one lockfile.
 - **Supabase is read-only for the whole project.** No script, test or command writes to it. It is not deleted.
 - **Tests never run against production.** From Task 1 on, `.env` points to the local Docker database. Today `npm test` writes to the production Supabase base: Task 1 ends that.
-- Context7 (`resolve-library-id` then `query-docs`) before writing code with Better Auth, `@vercel/blob` or Neon.
+- Context7 (`resolve-library-id` then `query-docs`) before writing code with Better Auth or Neon.
+- Storage module copied from viloris-studio `app/scripts/stockage.mjs` (aws4fetch, S3 API). Variables: `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_PUBLIC_URL` (public `https://pub-….r2.dev`).
 - Reference implementation for auth: `/Users/adrienvidal/Workspace/apps/viloris-studio/app/src/serveur/auth.ts`, `courrier.ts`, `utilisateur.ts`, `src/app/api/auth/[...all]/route.ts`, `src/app/connexion/Formulaire.tsx`, `scripts/acces.ts`. Read only, never modify.
 - Email code: 6 digits, `expiresIn: 600`, `allowedAttempts: 3`, `storeOTP: "hashed"`, `disableSignUp: true`.
 - Session: `expiresIn` 30 days, `updateAge` 1 day.
@@ -51,7 +52,7 @@
 - [ ] **Step 4:** Run `npm test`. Expected: all tests pass, against the local base.
 - [ ] **Step 5:** Commit `chore(db): local Postgres in Docker for dev and tests`.
 
-### Task 2: Portraits on Vercel Blob
+### Task 2: Portraits on Cloudflare R2
 
 **Files:**
 - Create: `src/lib/storage.ts`, `src/lib/storage.test.ts`
@@ -60,12 +61,16 @@
 **Interfaces:**
 - Produces: `uploadPortraitFile(path: string, file: Blob, contentType: string): Promise<string>` (returns the public URL).
 
-- [ ] **Step 1: Failing test** `uploadPortraitFile envoie au bon chemin et rend l'URL publique`: mock `@vercel/blob` `put`, assert it is called with `path`, `access: "public"`, `contentType`, `addRandomSuffix: false`, `allowOverwrite: true`, and that the function returns `put`'s `url`.
+- [ ] **Step 1: Failing tests** in `storage.test.ts`, with `fetch` stubbed and fake R2 variables:
+  - `uploadPortraitFile envoie au bon chemin et rend l'URL publique` → one `PUT` to `<R2_ENDPOINT>/<R2_BUCKET>/<path>` with `Content-Type` and `Cache-Control: public, max-age=31536000, immutable`; returns `<R2_PUBLIC_URL>/<path>`.
+  - `R2_ENDPOINT accepté avec ou sans le bucket au bout` → same URL both ways.
+  - `un refus de R2 lève une erreur` → status 403 rejects with a message containing `403`.
+  - `variables absentes : erreur claire` → rejects with `Stockage R2 non configuré`.
 - [ ] **Step 2:** Run `npx vitest run src/lib/storage.test.ts`. Expected: FAIL (module not found).
-- [ ] **Step 3:** `npm i @vercel/blob`, implement `uploadPortraitFile` (reads `BLOB_READ_WRITE_TOKEN` through the SDK). `upload.ts` calls it instead of `supabaseAdmin()`. Path stays `portraits/<id>-<timestamp>.webp`.
-- [ ] **Step 4:** `next.config.ts`: add `remotePatterns` entry `https://*.public.blob.vercel-storage.com/**`. Keep the Supabase entry until Task 6.
+- [ ] **Step 3:** `npm i aws4fetch`, implement `uploadPortraitFile` from viloris-studio `stockage.mjs` `envoyer` (TypeScript, only what is needed). Paths are unique (timestamp), hence the long cache. `upload.ts` calls it instead of `supabaseAdmin()`. Path stays `portraits/<id>-<timestamp>.webp`.
+- [ ] **Step 4:** `next.config.ts`: add `remotePatterns` entry `https://*.r2.dev/**`. Keep the Supabase entry until Task 6.
 - [ ] **Step 5:** Run `npm test` and `npx tsc --noEmit`. Expected: PASS.
-- [ ] **Step 6:** Commit `feat(upload): store portraits on Vercel Blob`.
+- [ ] **Step 6:** Commit `feat(upload): store portraits on Cloudflare R2`.
 
 ### Task 3: Copy and check script
 
@@ -98,10 +103,10 @@
 
 ### Task 4: Neon project and rehearsal on a Neon branch
 
-Manual operations. Adrien provides the Neon account and the Vercel Blob store; Claude runs the commands.
+Manual operations. Adrien provides the Neon account and the R2 bucket; Claude runs the commands.
 
 - [ ] **Step 1:** Create the Neon project `jdr-book`, region `aws-eu-central-1` (Frankfurt, closest to the players), production branch `main`, plus a branch `dev` from `main`. Note the pooled and direct URLs.
-- [ ] **Step 2:** Create the Vercel Blob store `jdr-book-portraits` and link it to the project (gives `BLOB_READ_WRITE_TOKEN`).
+- [ ] **Step 2:** Adrien creates, in the Cloudflare account used by viloris-studio, the bucket `jdr-book-portraits`, enables its public `r2.dev` URL, and creates an API token limited to this bucket (read and write). He puts the 5 R2 variables in `.env.production.local`.
 - [ ] **Step 3:** `DATABASE_URL=<neon dev direct> npx prisma migrate deploy`. Expected: 5 migrations.
 - [ ] **Step 4:** Run the copy from production Supabase to the Neon `dev` branch. Expected: counts `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`, 5 portraits HTTP 200.
 - [ ] **Step 5:** Point the local `next start` (port 3100) at Neon `dev` and open the 4 sheets and `/mj`: portraits shown, items and notes identical to production.
@@ -111,7 +116,7 @@ Manual operations. Adrien provides the Neon account and the Vercel Blob store; C
 Outside a game evening. Adrien confirms the moment.
 
 - [ ] **Step 1:** On the Neon `main` branch, still empty: `migrate deploy`, then run the copy from Supabase to Neon `main`. Expected: same counts as Task 4, `0 différence`.
-- [ ] **Step 2:** On Vercel, Production: set `DATABASE_URL` and `DIRECT_URL` to Neon `main`, add `BLOB_READ_WRITE_TOKEN`. Preview (branch `dev`): Neon `dev`. Keep the old Supabase values in the session file for rollback.
+- [ ] **Step 2:** On Vercel, Production: set `DATABASE_URL` and `DIRECT_URL` to Neon `main`, add the 5 R2 variables. Preview (branch `dev`): Neon `dev`. Keep the old Supabase values in the session file for rollback.
 - [ ] **Step 3:** Merge and deploy. Check in production: the 4 sheets, a portrait, `/mj` notes. Edit one sheet field and put it back.
 - [ ] **Step 4:** Run the script in `--check` mode against Supabase and Neon `main`. Expected: only the field edited and restored in Step 3 may show an `updatedAt` difference.
 - [ ] **Step 5:** Rollback, only if Step 3 fails: put the Supabase values back on Vercel and redeploy.

@@ -29,7 +29,7 @@ dans `Character.imageUrl` et `Campaign.mjImageUrl`).
 
 ## Objectifs
 
-1. Base et portraits sur Neon et Vercel Blob, sans perte ni modification des données.
+1. Base et portraits sur Neon et Cloudflare R2, sans perte ni modification des données.
 2. Un compte par personne, connexion par code reçu par e-mail.
 3. Deux rôles, joueur et MJ, vérifiés côté serveur dans chaque action.
 
@@ -75,7 +75,7 @@ Le code ne change presque pas : Prisma reste l'ORM, le schéma reste le même.
 3. **Script de copie** `scripts/migrate-to-neon.ts`, lancé à la main :
    - lit Supabase, écrit Neon, table par table, en gardant les identifiants
      (`id`) et les dates (`createdAt`, `updatedAt`) d'origine ;
-   - copie chaque portrait de Supabase Storage vers Vercel Blob, puis réécrit
+   - copie chaque portrait de Supabase Storage vers Cloudflare R2, puis réécrit
      `imageUrl` et `mjImageUrl` avec la nouvelle adresse ;
    - refuse de tourner si la base Neon contient déjà des données (pas de double copie) ;
    - **ne modifie jamais Supabase** : lecture seule côté source.
@@ -89,7 +89,7 @@ Le code ne change presque pas : Prisma reste l'ORM, le schéma reste le même.
 6. **Retour arrière** : remettre les anciennes variables Supabase sur Vercel et
    redéployer. Supabase reste intact et n'est pas supprimé avant au moins un
    mois d'usage sans souci sur Neon, et seulement avec l'accord d'Adrien.
-7. `upload.ts` passe à Vercel Blob. `@supabase/supabase-js` et les variables
+7. `upload.ts` passe à Cloudflare R2. `@supabase/supabase-js` et les variables
    Supabase sont retirés une fois la bascule validée.
 
 Risque connu : une saisie faite sur l'ancien site entre la copie et la bascule
@@ -195,7 +195,9 @@ fois, avec l'adresse d'Adrien. Pas d'écran pour donner le rôle MJ.
 ## Mes choix, à vérifier par Adrien
 
 - Neon d'abord, comptes ensuite, en deux lots séparés.
-- Portraits sur Vercel Blob (stack de référence).
+- Portraits sur Cloudflare R2, comme viloris-studio (choix d'Adrien le 2026-12-13,
+  de préférence à Vercel Blob : même outil et même module de stockage que
+  viloris-studio, bucket séparé `jdr-book-portraits`).
 - Base locale Docker ajoutée au lot 1.
 - Invitations depuis la page `/mj` plutôt que par un script (le MJ invite depuis son téléphone).
 - Supabase gardé intact un mois après la bascule.
@@ -204,7 +206,7 @@ fois, avec l'adresse d'Adrien. Pas d'écran pour donner le rôle MJ.
   jamais aux essais.
 - Variables par environnement : `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
   origines Vercel autorisées comme dans viloris-studio, `SMTP_USER`, `SMTP_PASS`,
-  `BLOB_READ_WRITE_TOKEN`.
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_PUBLIC_URL`.
 
 ## Laissé au développeur
 
