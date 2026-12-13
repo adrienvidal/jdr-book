@@ -53,6 +53,8 @@
 - **Barre « Rôle local » déplacée en bas à droite** (commit `3820511`, `dev` seulement) : en bas à gauche, elle était sous le voile de la fenêtre de connexion et sous le badge Next.js. Vérifiée avec la fenêtre ouverte : clic, choix de Lotus, table ouverte. Sessions locales vidées pour ce test.
 - `AGENTS.md` réécrit par `next dev` (Next 16.5.1), commité tel quel.
 - **Tâche 6 avancée (sur décision d'Adrien, sans attendre le 13/01)** : commit `560c681`. Supabase retiré du code : script de migration, client, paquet, hôte d'images. `npm run db:copie-locale` lit maintenant la production Neon (`NEON_MAIN_DIRECT` de `.env.neon`, lecture seule) au lieu de Supabase. Copie de travail `.superpowers/lot1` retirée. 120 tests (4 tests des gardes de migration supprimés), build OK.
+- Base locale recopiée depuis la production Neon : 0 différence, comptes de test reliés. 0 portrait Supabase en local et en production.
+- Mis en ligne : `main` `64f2808`, déploiement réussi ; `/` 200, bandeau 200, pages privées vers la connexion, code envoyé.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
@@ -60,9 +62,7 @@ Priorités de la prochaine session, dans cet ordre :
 2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
-   - accord d'Adrien pour retirer `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` de Vercel (Vercel exige une approbation humaine) ;
-   - lancer `npm run db:copie-locale` puis `npm run comptes:locaux` (bloqué en mode auto : lecture de la prod) ; la base locale pointe encore vers les portraits Supabase ;
-   - déployer `dev` sur `main` (l'hôte d'images Supabase est retiré) ;
+   - retirer `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` de Vercel (accord d'Adrien donné, commande bloquée par le mode auto : `vercel env rm <nom> --confirm-name <nom>`) ;
    - Adrien : supprimer le projet Supabase dans son tableau de bord, et le fichier local `.env.prod-source` ;
    - vérifier `DATABASE_URL` et `DIRECT_URL` « Preview » générales de Vercel (147 jours) : sans doute Supabase, les retirer.
 
