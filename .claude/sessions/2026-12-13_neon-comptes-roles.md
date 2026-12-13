@@ -168,6 +168,9 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
   4. Écran « Nouvelle entrée » du livre maquetté (champs selon l'onglet, stats pour une créature).
   5. Règles : potion donnée en double → quantité +1 ; don refusé si le PJ n'a plus de ligne libre ; combat en cours gardé sur l'ordinateur du MJ (survit au rechargement) ; PV des PJ relus toutes les quelques secondes sur la page Combat ; « Fin du combat » annulable quelques secondes.
 
+- Icônes d'état (choix d'Adrien) : fissure ocre = Endommagée, lame brisée rouille = Cassée. Icône seule sur la ligne d'inventaire du téléphone ; icône + mot dans la fenêtre de l'objet et sur la page MJ.
+- Arme sans dé sur la page MJ : **le nom seul** (« dé ? » abandonné).
+
 ### Reste à faire (cadrage → code)
 1. Validation des maquettes par Adrien.
 2. Plan d'implémentation par lots, puis code à la fin. Ordre pressenti : lot A (points 1, 2, 8), lot B (dés), lot C (livre MJ + bestiaire), lot D (ordre de tour).
