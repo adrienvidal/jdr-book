@@ -45,19 +45,22 @@
   5. `dev` fusionné dans `main` (`1c624f3`), déployé (`dpl_7hMpReGVJyQLodovtLiRfrMSnogS`). Site 200, pages privées vers la connexion, code envoyé et reçu depuis la production.
   6. Comptages production après coup : Campaign=1 Character=4 Item=45 Note=3 User=1.
 - Adrien confirme : tout fonctionne en production.
-- **Renommage en « Cairn JDR »** (commit `cac1f4b`, sur `dev`, non déployé) : expéditeur, objets et textes des e-mails, titre du site, nom d'appli, cartes de partage, titre de la modale de connexion. Le logo « Cairn » et la ligne « Carnet de campagne » des pages restent (visuel, à trancher par Adrien).
+- **Renommage en « Cairn JDR »** (commit `cac1f4b`, déployé plus tard) : expéditeur, objets et textes des e-mails, titre du site, nom d'appli, cartes de partage, titre de la modale de connexion. Le logo « Cairn » et la ligne « Carnet de campagne » des pages restent (visuel, à trancher par Adrien).
 - **Rôles en local** (commit `dd21b43`, sur `dev`) : `npm run comptes:locaux` crée `mj@local.test` et un compte `<fiche>@local.test` par fiche, dans la base locale seulement. Une barre « Rôle local » en bas à gauche de chaque page bascule de compte sans code. Elle n'existe que hors Vercel et sur une base localhost (`isLocalDev`). Vérifié au navigateur (390 px) : MJ, puis joueur Lotus (page MJ en 404, autre fiche en lecture seule sans Notes). 121 tests.
-- **Modèles d'e-mails** : canevas de design avec 3 styles (Parchemin, Sobre, Fiche de jeu), chacun pour le code et l'invitation : https://claude.ai/artifact/8jUQBbxAjKrqqkcwUbn216. En attente du choix d'Adrien.
+- **Modèles d'e-mails** : canevas de design avec 3 styles (Parchemin, Sobre, Fiche de jeu), chacun pour le code et l'invitation : https://claude.ai/artifact/8jUQBbxAjKrqqkcwUbn216. Variantes ajoutées ensuite : bande du grimoire sur le code, invitation illustrée (grimoire + encart « Ta fiche » avec portrait), invitation avec le personnage à capuche.
+- **Choix d'Adrien : Parchemin avec la capuche.** Codé (commit `91e9d93`) : gabarit Parchemin pour les deux e-mails ; l'invitation ouvre sur le bandeau `public/email/capuche.jpg` (JPG, hébergé sur le site) et montre la fiche donnée (nom + portrait s'il existe). Le code reste sans image. 124 tests, rendu vérifié au navigateur (390 px).
+- **Mis en ligne** : `dev` fusionné dans `main` (`ff5c614`), déployé. Titre « Cairn JDR », bandeau servi (200), barre « Rôle local » absente en production. Code reçu depuis la production : expéditeur « Cairn JDR », objet « … · ton code Cairn JDR ».
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-0. **Choix d'Adrien sur les modèles d'e-mails**, puis coder le style retenu dans `src/lib/emails.ts`, et déployer avec le renommage (pousser `dev`, fusionner dans `main`).
 1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
 2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
 
 Autres points :
+- À trancher : le logo « Cairn » et la ligne « Carnet de campagne » sur les pages (gardés tels quels au renommage).
+- Les portraits sont en WebP : ils ne s'affichent pas dans Outlook bureau (Gmail et Apple Mail les montrent). Le nom de la fiche reste lisible.
 - Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
 - `/simplify` n'a pas été lancé avant les commits de code.
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
