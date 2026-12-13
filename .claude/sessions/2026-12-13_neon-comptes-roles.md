@@ -56,6 +56,7 @@
 - Base locale recopiée depuis la production Neon : 0 différence, comptes de test reliés. 0 portrait Supabase en local et en production.
 - Mis en ligne : `main` `64f2808`, déploiement réussi ; `/` 200, bandeau 200, pages privées vers la connexion, code envoyé.
 - `NEXT_PUBLIC_SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` retirées de Vercel (Production et Preview), sur accord d'Adrien.
+- Fin de session : backlog `reste-a-faire.md` créé avec les points ouverts des sessions de juillet ; les points caducs (ancien mot de passe partagé, `loginAppAction`, Aelric, branche `dev`) y sont listés comme écartés.
 - `.env.prod-source` : adresses Supabase supprimées ; il ne gardait que les clés R2 (seule copie locale), renommé `.env.r2`, lu par aucun script.
 
 ## Reste à faire
@@ -73,8 +74,9 @@ Autres points :
 - `/simplify` n'a pas été lancé avant les commits de code (ni le 12/12, ni aujourd'hui : Next, notes privées, renommage, rôles locaux, e-mails).
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
-- Report des sessions précédentes : colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`. Limiter les tentatives sur `loginAppAction` devient sans objet avec les comptes. `AUTH_SECRET` sur Vercel est remplacé par `BETTER_AUTH_SECRET` au lot 2.
-- Archivage de `2026-07-19_mvp-cairn-socle-fiches.md` : créer d'abord le backlog `reste-a-faire.md`, puis demander l'accord d'Adrien.
+- Les reports des sessions précédentes (colonnes `*Max`, lâcher un objet, réordonner, champ `sorts`, lots 3 à 5, optionnels landing et vidéos) vivent maintenant dans `reste-a-faire.md`.
+- Question restée sans réponse : Adrien invite-t-il lui-même les joueurs par la page MJ, ou Claude crée-t-il les comptes à partir de sa liste « adresse → fiche » ?
+- Archivage proposé, en attente de l'accord d'Adrien : `2026-07-19`, `2026-07-20` et `2026-07-21` vers `archive/` (leurs points ouverts sont reportés dans `reste-a-faire.md`).
 
 ## Blockers
 - Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
