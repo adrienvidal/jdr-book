@@ -31,20 +31,25 @@
   7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle reste à confirmer.
 
 ## Reste à faire
-- **Tâches manuelles du plan (4, 5, 6, 13)**, dans cet ordre :
-  1. Adrien : installer la CLI Vercel ou passer par le tableau de bord, mot de passe SMTP.
-  3. Tâche 5 : bascule de production (hors partie, feu vert d'Adrien). Noter l'id du déploiement Lot 1.
-  4. Tâche 6 : retirer Supabase du code après validation à l'usage. Projet Supabase gardé un mois.
-  5. Tâche 13 : comptes en production, quelques jours avant une partie.
-- **Recommandé avant la tâche 13** : monter Next.js (16.2.10 a des failles critiques connues). Pas fait, à valider par Adrien.
-- **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches (en lecture seule). La spec le permet.
+Priorités de la prochaine session, dans cet ordre :
+1. **Mettre à jour Next.js** sur `dev` (16.2.10 a des failles critiques connues). Recommandé, pas encore validé par Adrien.
+2. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
+3. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`.
+4. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
+5. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+
+Autres points :
+- La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
+- Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
 - `/simplify` n'a pas été lancé avant les commits de code.
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
-- Report des sessions précédentes : limitation de tentatives sur `loginAppAction` (devient sans objet avec les comptes), colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`, archivage de `2026-07-19_mvp-cairn-socle-fiches.md` (backlog `reste-a-faire.md` à créer d'abord). `AUTH_SECRET` sur Vercel : remplacé par `BETTER_AUTH_SECRET` au lot 2.
+- Report des sessions précédentes : colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`. Limiter les tentatives sur `loginAppAction` devient sans objet avec les comptes. `AUTH_SECRET` sur Vercel est remplacé par `BETTER_AUTH_SECRET` au lot 2.
+- Archivage de `2026-07-19_mvp-cairn-socle-fiches.md` : créer d'abord le backlog `reste-a-faire.md`, puis demander l'accord d'Adrien.
 
 ## Blockers
-- Accès Neon, Cloudflare R2, Vercel et SMTP : gestes d'Adrien.
+- Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
+- Reste : le mot de passe SMTP (Adrien), nécessaire pour la tâche 13.
 
 ## Décisions
 - Comptes par code e-mail, sur le modèle de viloris-studio (préféré au mot de passe commun + choix du personnage).
