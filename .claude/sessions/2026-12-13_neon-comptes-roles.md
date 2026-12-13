@@ -30,9 +30,11 @@
   6. Site en ligne (200), 4 portraits servis depuis R2 (200).
   7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle reste à confirmer.
 
+- **Next.js mis à jour en 16.5.1 sur `dev`** (commit `c73b06c`, non poussé) : `tsc`, 114 tests, `next build` et `next start` OK. L'audit npm ne signale plus de faille sur `next`. React reste en 19.2.4.
+
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Mettre à jour Next.js** sur `dev` (16.2.10 a des failles critiques connues). Recommandé, pas encore validé par Adrien.
+1. **Production encore en Next 16.2.10** : `main` (lot 1) n'a pas la mise à jour. À décider avec Adrien : reporter le commit `c73b06c` sur `main` et redéployer, ou attendre la tâche 13.
 2. **Confirmer une première écriture sur Neon** : aucune sauvegarde n'est encore passée par la production Neon. Adrien change un champ puis le remet, ou on attend la prochaine partie.
 3. **Tâche 13, comptes en production**, quelques jours avant une partie. Il faut d'abord le mot de passe SMTP, qu'Adrien colle lui-même dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). Cible de retour arrière : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`.
 4. **À trancher par Adrien** : un joueur voit les Notes et l'Histoire des autres fiches, en lecture seule. La spec le permet.
