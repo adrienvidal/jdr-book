@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: jdr
+      POSTGRES_PASSWORD: jdr
+      POSTGRES_DB: jdr
+    volumes:
+      - jdr-db:/var/lib/postgresql/data
+
+volumes:
+  jdr-db:

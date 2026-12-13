@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Base locale
+
+Dev and tests run on a local Postgres in Docker, never on production.
+
+1. Start the database: `docker compose up -d` (port 5433).
+2. Put the two URLs from `.env.local.example` in `.env` (`DATABASE_URL` and `DIRECT_URL`).
+3. Apply the migrations: `npx prisma migrate deploy`.
+4. Run the tests: `npm test`.
+
+The production URLs go in `.env.prod-source` (git-ignored). Only the data copy script reads that file.
