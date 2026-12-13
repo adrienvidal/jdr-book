@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,11 +25,9 @@ import {
 
 export type SheetOption = { id: string; name: string; userId: string | null };
 
-const NONE = "";
+// "No sheet": Radix Select refuses an empty value
+const NONE = "none";
 
-const selectCls =
-  "h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-base shadow-xs outline-none " +
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
 
 // A network failure, before the action even answers
 const OFFLINE = "Une erreur est survenue. Réessaie.";
@@ -80,7 +79,7 @@ function InviteForm({ free }: { free: SheetOption[] }) {
     const email = String(new FormData(form).get("inviteEmail") ?? "").trim().toLowerCase();
     if (!email) return;
     start(async () => {
-      const res = await invitePlayerUi(email, sheetValue || null).catch(() => null);
+      const res = await invitePlayerUi(email, sheetValue === NONE ? null : sheetValue).catch(() => null);
       if (!res || !res.ok) {
         toast.error(res?.error ?? OFFLINE);
         return;
@@ -113,19 +112,19 @@ function InviteForm({ free }: { free: SheetOption[] }) {
           </div>
           <div className="min-w-0 space-y-1.5">
             <Label htmlFor="invite-sheet">Sa fiche</Label>
-            <select
-              id="invite-sheet"
-              value={sheetValue}
-              onChange={(e) => setSheet(e.target.value)}
-              className={selectCls}
-            >
-              {free.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name || "Sans nom"}
-                </option>
-              ))}
-              <option value={NONE}>Aucune, il la créera</option>
-            </select>
+            <Select value={sheetValue} onValueChange={setSheet}>
+              <SelectTrigger id="invite-sheet" className="h-11 w-full min-w-0 text-base">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {free.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name || "Sans nom"}
+                  </SelectItem>
+                ))}
+                <SelectItem value={NONE}>Aucune, il la créera</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <Button type="submit" size="lg" disabled={pending} className="h-11 w-full bg-moss text-moss-fg hover:bg-moss/90 sm:w-auto">
@@ -145,9 +144,9 @@ function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
   function onSheetChange(next: string) {
     if (next === (current ?? NONE)) return;
     start(async () => {
-      const res = await changePlayerSheetUi(player.id, next || null).catch(() => null);
+      const res = await changePlayerSheetUi(player.id, next === NONE ? null : next).catch(() => null);
       if (!res || !res.ok) toast.error(res?.error ?? OFFLINE);
-      else toast.success(next ? "Fiche rattachée." : "Fiche détachée.");
+      else toast.success(next === NONE ? "Fiche détachée." : "Fiche rattachée.");
     });
   }
 
@@ -199,21 +198,20 @@ function PlayerCard({ player, free }: { player: Player; free: SheetOption[] }) {
           <Label htmlFor={`sheet-${player.id}`} className="text-xs uppercase tracking-wide text-muted-foreground">
             Fiche
           </Label>
-          <select
-            id={`sheet-${player.id}`}
-            value={current ?? NONE}
-            disabled={pending}
-            onChange={(e) => onSheetChange(e.target.value)}
-            className={selectCls}
-          >
-            {current && <option value={current}>{player.characterName || "Sans nom"}</option>}
-            {free.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name || "Sans nom"}
-              </option>
-            ))}
-            <option value={NONE}>Aucune fiche</option>
-          </select>
+          <Select value={current ?? NONE} disabled={pending} onValueChange={onSheetChange}>
+            <SelectTrigger id={`sheet-${player.id}`} className="h-11 w-full min-w-0 text-base">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {current && <SelectItem value={current}>{player.characterName || "Sans nom"}</SelectItem>}
+              {free.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name || "Sans nom"}
+                </SelectItem>
+              ))}
+              <SelectItem value={NONE}>Aucune fiche</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <AlertDialog>
           <AlertDialogTrigger asChild>

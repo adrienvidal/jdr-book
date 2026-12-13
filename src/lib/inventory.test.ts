@@ -14,6 +14,8 @@ import {
   totalPotions,
   totalRepas,
   isRationName,
+  weaponSummary,
+  isEtat,
 } from "@/lib/inventory";
 
 const items = [
@@ -136,4 +138,42 @@ test("un nom qui commence par « ration » désigne une ration", () => {
   expect(isRationName("  ration de voyage")).toBe(true);
   expect(isRationName("Corde")).toBe(false);
   expect(isRationName("Décoration")).toBe(false);
+});
+
+// ── La ligne d'armes de la page MJ : les objets de type arme, doublons regroupés.
+test("weaponSummary garde les armes et regroupe les doublons", () => {
+  const items = [
+    { name: "Hache", kind: "arme", degats: "D8", bonus: 2 },
+    { name: "Corde", kind: "equipement", degats: null, bonus: 0 },
+    { name: "Couteau lancé", kind: "arme", degats: "D4", bonus: 0 },
+    { name: "Couteau lancé", kind: "arme", degats: "D4", bonus: 0 },
+    { name: "Arc court", kind: "arme", degats: null, bonus: 0 },
+  ];
+  expect(weaponSummary(items)).toEqual([
+    { name: "Hache", attaque: "D8+2", etat: "", count: 1 },
+    { name: "Couteau lancé", attaque: "D4", etat: "", count: 2 },
+    { name: "Arc court", attaque: "", etat: "", count: 1 },
+  ]);
+});
+
+test("weaponSummary ne fusionne pas deux armes de même nom mais de dé différent", () => {
+  const items = [
+    { name: "Dague", kind: "arme", degats: "D4", bonus: 0 },
+    { name: "Dague", kind: "arme", degats: "D4", bonus: 1 },
+  ];
+  expect(weaponSummary(items).map((w) => w.attaque)).toEqual(["D4", "D4+1"]);
+});
+
+test("weaponSummary garde l'état et ne fusionne pas une arme cassée avec une intacte", () => {
+  const items = [
+    { name: "Dague", kind: "arme", degats: "D4", bonus: 0, etat: "cassee" },
+    { name: "Dague", kind: "arme", degats: "D4", bonus: 0, etat: "" },
+  ];
+  expect(weaponSummary(items).map((w) => [w.etat, w.count])).toEqual([["cassee", 1], ["", 1]]);
+});
+
+test("isEtat n'accepte que les trois états", () => {
+  expect(["", "endommagee", "cassee"].every(isEtat)).toBe(true);
+  expect(isEtat("brisee")).toBe(false);
+  expect(isEtat(null)).toBe(false);
 });

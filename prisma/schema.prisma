@@ -22,7 +22,7 @@ model Character {
   vol       Int      @default(10)
   volMax    Int      @default(10)
   pv        Int      @default(1)
-  pvMax     Int      @default(1)
+  pvMax     Int?
   armure    Int      @default(0)
   sous      Int      @default(0)
   epuise    Boolean  @default(false)
@@ -49,6 +49,7 @@ model Item {
   armorValue  Int?
   uses        Int?
   description String    @default("")
+  etat        String    @default("") // "", "endommagee" or "cassee"
 }
 
 model Note {
@@ -56,6 +57,23 @@ model Note {
   title     String   @default("")
   content   String   @default("")
   updatedAt DateTime @updatedAt
+}
+
+// The MJ's book: potions, spells, items and creatures (the bestiary). MJ only.
+model BookEntry {
+  id          String   @id @default(cuid())
+  category    String // "potion", "sort", "objet" or "creature"
+  name        String
+  description String   @default("")
+  // creature only
+  pv          Int?
+  armure      Int?
+  force       Int?
+  dex         Int?
+  vol         Int?
+  attaques    String   @default("")
+  critique    String   @default("")
+  updatedAt   DateTime @updatedAt
 }
 
 // Réglages de la campagne (mono-campagne → un seul enregistrement, id = "main").

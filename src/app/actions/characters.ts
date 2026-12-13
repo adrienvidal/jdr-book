@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canCreateCharacter, hidePrivateFields, isMj } from "@/lib/permissions";
+import { isEtat } from "@/lib/inventory";
 import { DENIED, requireCharacterAccess, requireItemAccess, requireMj, requireViewer } from "@/lib/viewer";
 
 export type ItemInput = {
@@ -15,12 +16,21 @@ export type ItemInput = {
   armorValue?: number | null;
   uses?: number | null;
   description?: string;
+  etat?: string;
 };
 
 // Only the fields of an item: a caller cannot move it to another character, nor choose its id
-const ITEM_FIELDS = ["name", "slots", "kind", "degats", "bonus", "armorValue", "uses", "description"] as const;
+const ITEM_FIELDS = ["name", "slots", "kind", "degats", "bonus", "armorValue", "uses", "description", "etat"] as const;
 function itemFields(data: Partial<ItemInput>): Partial<ItemInput> {
+  if ("etat" in data && !isEtat(data.etat)) throw new Error("État inconnu");
   return Object.fromEntries(ITEM_FIELDS.filter((k) => k in data).map((k) => [k, data[k]]));
+}
+
+// PV max is optional ("?" until the player sets it), and at least 1 when set
+function checkPvMax(data: Record<string, unknown>) {
+  if (!("pvMax" in data)) return;
+  const v = data.pvMax;
+  if (v !== null && !(Number.isInteger(v) && (v as number) >= 1)) throw new Error("PV max invalide");
 }
 
 // Who owns a character is set at creation or by the MJ, never through a field edit
@@ -28,7 +38,7 @@ const LOCKED_CHARACTER_FIELDS = ["id", "userId", "user", "items", "createdAt", "
 
 export async function listCharacters() {
   const viewer = await requireViewer();
-  const all = await prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
+  const all = await prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: { orderBy: { id: "asc" } } } });
   return all.map((c) => hidePrivateFields(viewer, c));
 }
 
@@ -70,6 +80,7 @@ export async function createCharacterForm(formData: FormData): Promise<void> {
 
 export async function updateCharacter(id: string, data: Record<string, unknown>): Promise<void> {
   await requireCharacterAccess(id);
+  checkPvMax(data);
   const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !LOCKED_CHARACTER_FIELDS.includes(k)));
   await prisma.character.update({ where: { id }, data: fields });
   revalidatePath(`/character/${id}`);

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Animation D · Dé en 3D, le bonus fait basculer le dé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&amp;family=Pirata+One&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+@keyframes popA{0%{transform:scale(1.4);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes popB{0%{transform:scale(1.4);opacity:.4}100%{transform:scale(1);opacity:1}}
+@keyframes tumbleA{0%{transform:rotate(0) scale(.5)}55%{transform:rotate(560deg) scale(1.12)}80%{transform:rotate(700deg) scale(.96)}100%{transform:rotate(720deg) scale(1)}}
+@keyframes tumbleB{0%{transform:rotate(0) scale(.5)}55%{transform:rotate(560deg) scale(1.12)}80%{transform:rotate(700deg) scale(.96)}100%{transform:rotate(720deg) scale(1)}}
+@keyframes tossA{0%{transform:translate(-150px,-50px) rotate(-260deg)}38%{transform:translate(-55px,0) rotate(-110deg)}52%{transform:translate(-25px,-24px) rotate(-60deg)}68%{transform:translate(0,0) rotate(-10deg)}82%{transform:translate(6px,-7px) rotate(4deg)}100%{transform:none}}
+@keyframes tossB{0%{transform:translate(-150px,-50px) rotate(-260deg)}38%{transform:translate(-55px,0) rotate(-110deg)}52%{transform:translate(-25px,-24px) rotate(-60deg)}68%{transform:translate(0,0) rotate(-10deg)}82%{transform:translate(6px,-7px) rotate(4deg)}100%{transform:none}}
+@keyframes glow{0%{filter:drop-shadow(0 0 0 rgba(214,160,40,0))}40%{filter:drop-shadow(0 0 18px rgba(214,160,40,.95))}100%{filter:drop-shadow(0 0 8px rgba(214,160,40,.6))}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes chipIn{0%{transform:translate(-50%,-34px);opacity:0}35%{transform:translate(-50%,0);opacity:1}75%{transform:translate(-50%,26px) scale(.9);opacity:1}100%{transform:translate(-50%,44px) scale(.4);opacity:0}}
+@media (prefers-reduced-motion: reduce){.anim{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 420px; height: 700px; background: #e8e1cd; color: #221d15; font-family: 'EB Garamond', Georgia, serif; font-size: 16px; padding: 24px; box-sizing: border-box">
+<section aria-label="Lancer un dé" style="background: #f0ead9; border: 1px solid #8d7d55; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 18px 44px rgba(0,0,0,.2)">
+<h2 style="margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 24px; line-height: 1">Lancer un dé</h2>
+<div role="radiogroup" aria-label="Dé" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px"><sc-for list="{{ dice }}" as="d" hint-placeholder-count="6"><button type="button" role="radio" aria-checked="{{ d.on }}" onClick="{{ d.pick }}" style="{{ d.style }}">{{ d.label }}</button></sc-for></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><span style="font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #6f6448">Bonus / malus</span><span style="display: flex; align-items: center; gap: 8px"><button type="button" onClick="{{ bMinus }}" aria-label="Malus" style="width: 44px; height: 44px; border: 1px solid #8d7d55; border-radius: 8px; background: #e8e1cd; font-size: 20px; cursor: pointer">−</button><span style="width: 36px; text-align: center; font-size: 20px; font-weight: 600">{{ bonusLabel }}</span><button type="button" onClick="{{ bPlus }}" aria-label="Bonus" style="width: 44px; height: 44px; border: 1px solid #8d7d55; border-radius: 8px; background: #e8e1cd; font-size: 20px; cursor: pointer">+</button></span></div>
+<button type="button" onClick="{{ roll }}" disabled="{{ rolling }}" style="height: 48px; border: 0; border-radius: 8px; background: #8a3a2b; color: #f4eede; font-size: 18px; cursor: pointer">Lancer le {{ dieLabel }}</button>
+<div aria-live="polite" style="height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">
+<div style="position: relative; height: 150px; width: 100%; display: flex; align-items: center; justify-content: center"><sc-if value="{{ chip }}" hint-placeholder-val="{{ false }}"><span class="anim" style="position: absolute; left: 50%; top: 0; z-index: 1; font-family: 'Pirata One', serif; font-size: 26px; line-height: 1; color: #f4eede; background: #4c5a3c; border-radius: 999px; padding: 4px 12px; animation: chipIn 520ms ease-in forwards; transform: translate(-50%,0)">{{ chipLabel }}</span></sc-if><svg width="200" height="150" viewBox="0 0 200 150" style="overflow: visible; cursor: {{ dieCursor }}" role="img" aria-label="{{ ariaDie }}" onClick="{{ skip }}"><ellipse cx="100" cy="138" rx="{{ shadowRx }}" ry="7" fill="rgba(34,29,21,.22)"></ellipse><sc-for list="{{ faces }}" as="f" hint-placeholder-count="10"><g><polygon points="{{ f.pts }}" fill="{{ f.fill }}" stroke="#4a1f16" stroke-width="1.2" stroke-linejoin="round"></polygon><text x="{{ f.x }}" y="{{ f.y }}" font-size="{{ f.fs }}" fill="{{ f.ink }}" text-anchor="middle" dominant-baseline="central" style="font-family: 'Pirata One', serif">{{ f.label }}</text></g></sc-for></svg></div>
+<span style="font-size: 15px; color: #6f6448; min-height: 20px">{{ detail }}</span>
+</div>
+<div style="border-top: 1px solid #d6cbad; padding-top: 10px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #6f6448">Jets précédents</span><sc-for list="{{ history }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; font-size: 15px"><span style="color: #6f6448">{{ r.detail }}</span><strong style="font-weight: 600">{{ r.total }}</strong></div></sc-for></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":700}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.solids = this.buildSolids();
+    this.state = { die: 20, bonus: -2, rolling: false, raw: 14, frame: null, last: { total: 12, detail: 'd20 : 14 − 2' }, history: [{ total: 5, detail: 'd8 : 5' }, { total: 9, detail: 'd6 : 6 + 3' }] };
+    this.state.frame = this.still(20, 0, 14);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  // ---- géométrie
+  norm(v) { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  center(vs, f) { const c = [0, 0, 0]; f.forEach((i) => { c[0] += vs[i][0]; c[1] += vs[i][1]; c[2] += vs[i][2]; }); return c.map((x) => x / f.length); }
+  orient(vs, faces) { return faces.map((f) => { const n = this.cross(this.sub(vs[f[1]], vs[f[0]]), this.sub(vs[f[2]], vs[f[0]])); return this.dot(n, this.center(vs, f)) < 0 ? f.slice().reverse() : f; }); }
+  sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  triFaces(vs) {
+    let m = Infinity; for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) m = Math.min(m, Math.hypot(...this.sub(vs[i], vs[j])));
+    const e = (i, j) => Math.abs(Math.hypot(...this.sub(vs[i], vs[j])) - m) < 1e-6, out = [];
+    for (let i = 0; i < vs.length; i++) for (let j = i + 1; j < vs.length; j++) for (let k = j + 1; k < vs.length; k++) if (e(i, j) && e(j, k) && e(i, k)) out.push([i, j, k]);
+    return this.orient(vs, out);
+  }
+  dual(vs, faces) {
+    const nv = faces.map((f) => this.norm(this.center(vs, f)));
+    const nf = vs.map((v, i) => {
+      const adj = faces.map((f, k) => f.includes(i) ? k : -1).filter((k) => k >= 0);
+      const u = this.norm(this.cross(v, Math.abs(v[0]) < .9 ? [1, 0, 0] : [0, 1, 0])), w = this.cross(v, u);
+      return adj.sort((a, b) => Math.atan2(this.dot(nv[a], w), this.dot(nv[a], u)) - Math.atan2(this.dot(nv[b], w), this.dot(nv[b], u)));
+    });
+    return { vs: nv, faces: this.orient(nv, nf) };
+  }
+  buildSolids() {
+    const P = (1 + Math.sqrt(5)) / 2, S = {};
+    const t = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map((v) => this.norm(v));
+    S[4] = { vs: t, faces: this.triFaces(t) };
+    const o = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    S[8] = { vs: o, faces: this.triFaces(o) };
+    S[6] = this.dual(o, S[8].faces);
+    const ic = []; [-1, 1].forEach((a) => [-P, P].forEach((b) => { ic.push([0, a, b], [a, b, 0], [b, 0, a]); }));
+    const icn = ic.map((v) => this.norm(v));
+    S[20] = { vs: icn, faces: this.triFaces(icn) };
+    S[12] = this.dual(icn, S[20].faces);
+    const tv = [[0, 0, 1], [0, 0, -1]], tf = [];
+    for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5, b = a + Math.PI / 5; tv.push([Math.cos(a) * .95, Math.sin(a) * .95, .11]); tv.push([Math.cos(b) * .95, Math.sin(b) * .95, -.11]); }
+    for (let k = 0; k < 5; k++) { const U = 2 + 2 * k, L = 3 + 2 * k, U2 = 2 + 2 * ((k + 1) % 5), Lp = 3 + 2 * ((k + 4) % 5); tf.push([0, U, L, U2]); tf.push([1, L, U, Lp]); }
+    S[10] = { vs: tv, faces: this.orient(tv, tf) };
+    return S;
+  }
+  // ---- rotations
+  rot(ax, ay) { const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay); return [[cy, sx * sy, cx * sy], [0, cx, -sx], [-sy, sx * cy, cx * cy]]; }
+  align(n) {
+    const z = [0, 0, 1], c = this.dot(n, z);
+    if (c > .9999) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    if (c < -.9999) return [[1, 0, 0], [0, -1, 0], [0, 0, -1]];
+    const k = this.norm(this.cross(n, z)), s = Math.sqrt(1 - c * c), v = 1 - c;
+    return [[c + k[0] * k[0] * v, k[0] * k[1] * v - k[2] * s, k[0] * k[2] * v + k[1] * s], [k[1] * k[0] * v + k[2] * s, c + k[1] * k[1] * v, k[1] * k[2] * v - k[0] * s], [k[2] * k[0] * v - k[1] * s, k[2] * k[1] * v + k[0] * s, c + k[2] * k[2] * v]];
+  }
+  mul(A, B) { return A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j])); }
+  app(M, v) { return [this.dot(M[0], v), this.dot(M[1], v), this.dot(M[2], v)]; }
+  // ---- orientations
+  tr(M) { return [0, 1, 2].map((i) => [0, 1, 2].map((j) => M[j][i])); }
+  axisAngle(k, a) { const c = Math.cos(a), s = Math.sin(a), v = 1 - c; return [[c + k[0] * k[0] * v, k[0] * k[1] * v - k[2] * s, k[0] * k[2] * v + k[1] * s], [k[1] * k[0] * v + k[2] * s, c + k[1] * k[1] * v, k[1] * k[2] * v - k[0] * s], [k[2] * k[0] * v - k[1] * s, k[2] * k[1] * v + k[0] * s, c + k[2] * k[2] * v]]; }
+  faceN(die, i) { const sol = this.solids[die]; return this.norm(this.center(sol.vs, sol.faces[i])); }
+  neighbor(die, i) { const F = this.solids[die].faces, f = F[i]; const j = F.findIndex((g, k) => k !== i && g.filter((v) => f.includes(v)).length >= 2); return j < 0 ? (i + 1) % F.length : j; }
+  // phase 1 : le dé roule et se pose sur `top`
+  rollM(die, top, t, sx, sy) { const e = 1 - Math.pow(1 - t, 3); return this.mul(this.align(this.faceN(die, top)), this.rot(sx * (1 - e), sy * (1 - e))); }
+  // phase 3 : il bascule de `top` vers `top2`
+  tipM(die, top, top2, u) {
+    const A2 = this.align(this.faceN(die, top2)), R0 = this.mul(this.tr(A2), this.align(this.faceN(die, top)));
+    const ang = Math.acos(Math.max(-1, Math.min(1, (R0[0][0] + R0[1][1] + R0[2][2] - 1) / 2)));
+    if (ang < 1e-4) return A2;
+    let k = [R0[2][1] - R0[1][2], R0[0][2] - R0[2][0], R0[1][0] - R0[0][1]];
+    if (Math.hypot(k[0], k[1], k[2]) < 1e-3) { const B = [0, 1, 2].map((i) => [0, 1, 2].map((j) => (R0[i][j] + (i === j ? 1 : 0)) / 2)); const j = [0, 1, 2].reduce((m, x) => B[x][x] > B[m][m] ? x : m, 0); k = [B[0][j], B[1][j], B[2][j]]; }
+    k = this.norm(k);
+    const e = u < 1 ? 1 - Math.pow(1 - u, 3) - Math.sin(u * Math.PI) * .06 : 1;
+    return this.mul(A2, this.axisAngle(k, ang * (1 - e)));
+  }
+  // une image du dé ; labels : { indexDeFace: chiffre } imposés, gold : face du total
+  render3d(die, Mobj, labels, gold, yoff) {
+    const sol = this.solids[die], M = this.mul(this.rot(-.32, .38), Mobj);
+    const vs = sol.vs.map((v) => this.app(M, v));
+    const size = { 4: 70, 6: 54, 8: 62, 10: 62, 12: 60, 20: 62 }[die], fsBase = { 4: 22, 6: 30, 8: 22, 10: 20, 12: 22, 20: 17 }[die];
+    const L = this.norm([-.35, .55, .75]);
+    const used = Object.values(labels), pool = []; for (let k = 1; k <= die; k++) if (!used.includes(k)) pool.push(k);
+    const faces = [];
+    sol.faces.forEach((f, i) => {
+      const nr = this.norm(this.cross(this.sub(vs[f[1]], vs[f[0]]), this.sub(vs[f[2]], vs[f[0]])));
+      if (nr[2] <= 0.02) return;
+      const lam = Math.max(0, this.dot(nr, L)), k = .45 + .55 * lam;
+      const fill = 'rgb(' + Math.round(70 + 120 * k) + ',' + Math.round(30 + 58 * k) + ',' + Math.round(22 + 45 * k) + ')';
+      const pts = f.map((j) => (100 + vs[j][0] * size).toFixed(1) + ',' + (78 - vs[j][1] * size + yoff).toFixed(1)).join(' ');
+      const c = this.center(vs, f), show = nr[2] > .4;
+      const label = i in labels ? labels[i] : pool[i % pool.length];
+      faces.push({ pts, fill, x: (100 + c[0] * size).toFixed(1), y: (78 - c[1] * size + yoff).toFixed(1), fs: show ? Math.round(fsBase * (.55 + .45 * nr[2]) * (String(label).length > 2 ? .8 : 1)) : 0, label: show ? label : '', ink: i === gold ? '#f2c45a' : 'rgba(244,238,222,.9)' });
+    });
+    return { faces, shadowRx: Math.round(46 + yoff * .25) };
+  }
+  still(die, top, raw) { return this.render3d(die, this.align(this.faceN(die, top)), { [top]: raw }, -1, 0); }
+  renderVals() {
+    const s = this.state;
+    const fmt = (b) => b > 0 ? '+' + b : b < 0 ? '−' + (-b) : '0';
+    const roll = () => {
+      if (s.rolling) return;
+      const die = s.die, bonus = s.bonus, raw = 1 + Math.floor(Math.random() * die), total = raw + bonus;
+      const top = Math.floor(Math.random() * this.solids[die].faces.length), top2 = this.neighbor(die, top);
+      const sx = (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 6), sy = (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 6);
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const D1 = 900, HOLD = 520, D3 = 450, t0 = performance.now();
+      const fmtD = 'd' + die + ' : ' + raw + (bonus > 0 ? ' + ' + bonus : bonus < 0 ? ' − ' + (-bonus) : '');
+      const end = () => {
+        cancelAnimationFrame(this.raf); this.skipNow = null;
+        const st = this.state;
+        const frame = bonus ? this.render3d(die, this.align(this.faceN(die, top2)), { [top]: raw, [top2]: total }, top2, 0) : this.still(die, top, raw);
+        this.setState({ rolling: false, chip: false, raw, frame, last: { total, detail: fmtD }, history: [st.last, ...st.history].filter(Boolean).slice(0, 5) });
+      };
+      if (reduce) return end();
+      this.skipNow = end;
+      this.setState({ rolling: true, chip: false, chipLabel: bonus > 0 ? '+' + bonus : '−' + (-bonus) });
+      const tick = (now) => {
+        const ms = now - t0;
+        if (ms < D1) {
+          const t = ms / D1, yoff = -Math.abs(Math.cos(t * Math.PI * 2.5)) * 40 * Math.pow(1 - t, 2);
+          this.setState({ frame: this.render3d(die, this.rollM(die, top, t, sx, sy), { [top]: raw }, -1, yoff) });
+        } else if (!bonus) return end();
+        else if (ms < D1 + HOLD) {
+          if (!this.state.chip) this.setState({ chip: true, raw, frame: this.still(die, top, raw) });
+        } else if (ms < D1 + HOLD + D3) {
+          const u = (ms - D1 - HOLD) / D3;
+          this.setState({ chip: false, frame: this.render3d(die, this.tipM(die, top, top2, u), { [top]: raw, [top2]: total }, u > .5 ? top2 : -1, -Math.sin(u * Math.PI) * 10) });
+        } else return end();
+        if (!this.skipNow) return;
+        this.raf = requestAnimationFrame(tick);
+      };
+      this.raf = requestAnimationFrame(tick);
+    };
+    const crit = !s.rolling && s.die === 20 && s.raw === 20, fumble = !s.rolling && s.die === 20 && s.raw === 1;
+    return {
+      dice: [4, 6, 8, 10, 12, 20].map((n) => ({ label: 'd' + n, on: n === s.die ? 'true' : 'false', pick: () => !s.rolling && n !== s.die && this.setState({ die: n, bonus: 0, raw: n, last: null, frame: this.still(n, 0, n), chip: false }),
+        style: 'height: 44px; border-radius: 8px; font-size: 15px; cursor: pointer; ' + (n === s.die ? 'border: 0; background: #8a3a2b; color: #f4eede' : 'border: 1px solid #8d7d55; background: transparent; color: #221d15') })),
+      bonusLabel: fmt(s.bonus), dieLabel: 'd' + s.die, rolling: s.rolling, roll,
+      bMinus: () => this.setState({ bonus: Math.max(-5, s.bonus - 1) }), bPlus: () => this.setState({ bonus: Math.min(5, s.bonus + 1) }),
+      skip: () => this.skipNow && this.skipNow(), dieCursor: s.rolling ? 'pointer' : 'default',
+      chip: !!s.chip, chipLabel: s.chipLabel || '',
+      faces: s.frame.faces, shadowRx: s.frame.shadowRx,
+      ariaDie: s.rolling ? 'Le dé roule' : 'Dé ' + s.die + ' : ' + s.raw,
+      detail: s.rolling ? '…' : s.last ? (crit ? 'Vingt naturel ! ' : fumble ? 'Un naturel… ' : '') + s.last.detail + ' → ' + s.last.total : 'Prêt à lancer',
+      history: s.history
+    };
+  }
+}
+</script>
+</body>
+</html>

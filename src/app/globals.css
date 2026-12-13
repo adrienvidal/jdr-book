@@ -66,6 +66,21 @@
 }
 
 @layer base {
+  /* Tailwind v4 leaves buttons with the default arrow, and Radix only brings
+     behaviour: every clickable element gets the hand here, once. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="radio"]:not([data-disabled]),
+  [role="checkbox"]:not([data-disabled]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="combobox"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
   body {
     min-height: 100vh;
     overflow-x: hidden; /* les hero plein écran débordent via un breakout w-screen */
@@ -249,4 +264,26 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* MJ die: the bonus chip drops onto the die before it tips to the total */
+@keyframes dice-chip {
+  0% { transform: translate(-50%, -34px); opacity: 0; }
+  35% { transform: translate(-50%, 0); opacity: 1; }
+  75% { transform: translate(-50%, 26px) scale(0.9); opacity: 1; }
+  100% { transform: translate(-50%, 44px) scale(0.4); opacity: 0; }
+}
+.dice-chip { animation: dice-chip 520ms ease-in forwards; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .dice-chip { animation: none; } }
+
+
+/* MJ side panel: tab change fades, an entry comes from the right, the list comes back from the left */
+@keyframes panel-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-forward { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes panel-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.panel-fade { animation: panel-fade 120ms ease-out; }
+.panel-forward { animation: panel-forward 150ms cubic-bezier(.22, 1, .36, 1); }
+.panel-back { animation: panel-back 150ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-forward, .panel-back { animation: panel-fade 120ms ease-out; }
 }

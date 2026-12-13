@@ -5,7 +5,9 @@ import { addItem, deleteItem, updateItem } from "@/app/actions/characters";
 import {
   BONUS_MAX,
   BONUS_MIN,
+  ETATS,
   formatAttaque,
+  hasEtat,
   inventoryLines,
   isRationName,
   RATION_REPAS,
@@ -20,6 +22,9 @@ import { NO_AUTOFILL } from "@/lib/no-autofill";
 import { useEffect, useRef, useState } from "react";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
+import { ETAT_LABEL, EtatDot, EtatGlyph } from "@/components/EtatIcon";
+import { ChoiceGroup, ChoiceItem } from "@/components/ui/choice-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +43,17 @@ import {
 
 // Pas de « potion » ici : une potion a son encart et ne prend aucune ligne.
 const KINDS = ["arme", "armure", "equipement", "grimoire", "ration"];
+// Radix needs a non-empty value for "no die" and "intact"
+const AUCUN = "aucun";
+const INTACTE = "intacte";
+
+const KIND_LABEL: Record<string, string> = {
+  arme: "Arme",
+  armure: "Armure",
+  equipement: "Équipement",
+  grimoire: "Grimoire",
+  ration: "Ration",
+};
 
 // Le dé qu'on lance pour attaquer avec cette arme : une hache est en D8, donc on
 // jette un dé à huit faces. Les quatre dés du SRD : fronde en d4, armes légères
@@ -54,15 +70,6 @@ const ENCOMBREMENT = [
   { value: 2, label: "Encombrant — 2 lignes" },
 ];
 
-const selectCls =
-  "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none " +
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-
-// Sur une ligne d'inventaire, la place est comptée : à 390 px, les flèches
-// natives des deux selects laissaient 40 px au nom de l'objet, qui s'affichait
-// « Hach ». On les retire — l'en-tête de colonne (« Dé », « Empl. ») dit déjà ce
-// que porte le contrôle, et la bordure dit que c'en est un.
-const selectCompactCls = selectCls + " cursor-pointer appearance-none text-center";
 
 function DeleteItemButton({ item }: { item: Item }) {
   const hasContent = item.name.trim() !== "" || item.description.trim() !== "";
@@ -193,22 +200,36 @@ function ItemDialog({
   save: ReturnType<typeof useFieldSave>;
   onClose: () => void;
 }) {
+  const [kind, setKind] = useState(item?.kind ?? "equipement");
+  const [etat, setEtat] = useState(item?.etat ?? "");
   if (!item) return null;
   const k = (field: string) => `${item.id}.${field}`;
   const de = item.degats ?? "";
-  const ration = item.kind === "ration";
-  const repas = item.uses ?? 0;
+  // A ration switched from another type gets its 3 meals from the server
+  const repas = item.uses ?? RATION_REPAS;
+  const ration = kind === "ration";
+  const arme = kind === "arme";
+
+  // The type was chosen once at creation, then hidden: a wrong one could not be
+  // seen nor fixed. Local state so the fields follow the tap at once.
+  function pickKind(next: string) {
+    setKind(next);
+    const data = next === "ration" && item!.uses == null ? { kind: next, uses: RATION_REPAS } : { kind: next };
+    save(k("kind"), next, () => updateItem(item!.id, data));
+  }
+  function pickEtat(next: string) {
+    setEtat(next);
+    save(k("etat"), next, () => updateItem(item!.id, { etat: next }));
+  }
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-xs">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-xs overflow-y-auto">
         <DialogTitle className="font-cairn text-2xl">
           {ligne ? `Ligne ${ligne}` : "Objet"}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          {ration
-            ? `Modifier la ration de la ligne ${ligne} : nom, repas restants, encombrement.`
-            : `Modifier l'objet de la ligne ${ligne} : nom, dé d'attaque, bonus, encombrement.`}
+          {`Modifier l'objet de la ligne ${ligne} : nom, type, état, encombrement.`}
         </DialogDescription>
 
         <div className="space-y-1.5">
@@ -225,7 +246,49 @@ function ItemDialog({
           />
         </div>
 
-        {ration ? (
+        <div className="space-y-1.5">
+          <span id="edit-type" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+            Type
+          </span>
+          <ChoiceGroup value={kind} onValueChange={pickKind} aria-labelledby="edit-type" className="flex flex-wrap gap-1.5">
+            {KINDS.map((kd) => (
+              <ChoiceItem key={kd} value={kd} className="rounded-full px-3.5">
+                {KIND_LABEL[kd]}
+              </ChoiceItem>
+            ))}
+          </ChoiceGroup>
+        </div>
+
+        {hasEtat(kind) && (
+          <div className="space-y-1.5">
+            <span id="edit-etat" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+              État
+            </span>
+            <ChoiceGroup
+              value={etat || INTACTE}
+              onValueChange={(v) => pickEtat(v === INTACTE ? "" : v)}
+              aria-labelledby="edit-etat"
+              className="grid grid-cols-[1fr_1.4fr_1fr] gap-1.5"
+            >
+              {ETATS.map((e) => (
+                <ChoiceItem
+                  key={e || INTACTE}
+                  value={e || INTACTE}
+                  className={cn(
+                    "flex items-center justify-center gap-1 px-1 text-[0.8rem]",
+                    e === "" && "data-[state=checked]:border-transparent data-[state=checked]:bg-[#4c5a3c]",
+                    e === "endommagee" && "data-[state=checked]:border-transparent data-[state=checked]:bg-[#9a6a17] data-[state=checked]:text-[#fff8ea]",
+                  )}
+                >
+                  <EtatGlyph etat={e} className="size-3.5" />
+                  {ETAT_LABEL[e] ?? "Intacte"}
+                </ChoiceItem>
+              ))}
+            </ChoiceGroup>
+          </div>
+        )}
+
+        {ration && (
           <div className="space-y-2">
             <Counter
               key={`${item.id}.uses`}
@@ -241,32 +304,29 @@ function ItemDialog({
                 : `Une ration compte ${RATION_REPAS} repas. Elle occupe sa ligne jusqu'au retrait.`}
             </p>
           </div>
-        ) : (
+        )}
+
+        {arme && (
         <>
         <div className="space-y-1.5">
-          <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+          <span id="edit-de" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Dé d&apos;attaque
           </span>
-          <div className="flex gap-1.5">
-            {["", ...DES].map((d) => (
-              <button
-                key={d || "aucun"}
-                type="button"
-                aria-pressed={de === d}
-                onClick={() =>
-                  save(k("degats"), d, () => updateItem(item.id, { degats: d || null }))
-                }
-                className={cn(
-                  "h-11 flex-1 rounded-lg border text-sm transition-colors",
-                  de === d
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input hover:bg-accent",
-                )}
-              >
-                {d || "—"}
-              </button>
+          <ChoiceGroup
+            value={de || AUCUN}
+            onValueChange={(v) => {
+              const d = v === AUCUN ? "" : v;
+              save(k("degats"), d, () => updateItem(item.id, { degats: d || null }));
+            }}
+            aria-labelledby="edit-de"
+            className="flex gap-1.5"
+          >
+            {[AUCUN, ...DES].map((d) => (
+              <ChoiceItem key={d} value={d} aria-label={d === AUCUN ? "Aucun dé" : d} className="flex-1">
+                {d === AUCUN ? "—" : d}
+              </ChoiceItem>
             ))}
-          </div>
+          </ChoiceGroup>
         </div>
 
         <Counter
@@ -285,22 +345,21 @@ function ItemDialog({
           <Label htmlFor="edit-enc" className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Encombrement
           </Label>
-          <select
-            id="edit-enc"
-            defaultValue={item.slots}
-            onChange={(e) =>
-              save(k("slots"), Number(e.target.value), () =>
-                updateItem(item.id, { slots: Number(e.target.value) }),
-              )
-            }
-            className={cn(selectCls, "h-11 w-full")}
+          <Select
+            defaultValue={String(item.slots)}
+            onValueChange={(v) => save(k("slots"), Number(v), () => updateItem(item.id, { slots: Number(v) }))}
           >
-            {ENCOMBREMENT.map((e) => (
-              <option key={e.value} value={e.value}>
-                {e.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="edit-enc" className="h-11 w-full text-base">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ENCOMBREMENT.map((e) => (
+                <SelectItem key={e.value} value={String(e.value)}>
+                  {e.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="border-t border-line/70 pt-3">
@@ -376,22 +435,25 @@ function PettyLine({ item, save }: { item: Item; save: ReturnType<typeof useFiel
           className="h-8 min-w-0 border-0 bg-transparent px-1 text-sm text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:text-foreground sm:h-9 sm:flex-[3]"
         />
       </div>
-      <select
-        defaultValue={item.slots}
-        onChange={(e) =>
-          save(k("slots"), Number(e.target.value), () =>
-            updateItem(item.id, { slots: Number(e.target.value) }),
-          )
-        }
-        aria-label={`Encombrement de ${item.name || "l'objet"}`}
-        className={cn(selectCompactCls, "w-9 shrink-0 px-0")}
+      <Select
+        defaultValue={String(item.slots)}
+        onValueChange={(v) => save(k("slots"), Number(v), () => updateItem(item.id, { slots: Number(v) }))}
       >
-        {ENCOMBREMENT.map((e) => (
-          <option key={e.value} value={e.value}>
-            {e.value}
-          </option>
-        ))}
-      </select>
+        {/* Space is short on a phone line: the digit alone, no arrow (the column header says what it is) */}
+        <SelectTrigger
+          aria-label={`Encombrement de ${item.name || "l'objet"}`}
+          className="h-9 w-9 shrink-0 justify-center px-0 [&>svg]:hidden"
+        >
+          <SelectValue>{item.slots}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {ENCOMBREMENT.map((e) => (
+            <SelectItem key={e.value} value={String(e.value)}>
+              {e.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <DeleteItemButton item={item} />
     </>
   );
@@ -415,6 +477,9 @@ function PettyLineReadOnly({ item }: { item: Item }) {
 }
 
 function AddItemForm({ characterId, disabled }: { characterId: string; disabled: boolean }) {
+  // Controlled: a form reset does not reach a Radix select
+  const [slots, setSlots] = useState("1");
+  const [kind, setKind] = useState("equipement");
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -422,14 +487,16 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
     const name = String(data.get("itemName") ?? "").trim();
     if (!name) return;
     // « Rations » saisi sans changer le type : on l'aurait laissé sans compteur.
-    const kind = isRationName(name) ? "ration" : String(data.get("kind") ?? "equipement");
+    const k = isRationName(name) ? "ration" : kind;
     await addItem(characterId, {
       name,
-      slots: Number(data.get("slots") ?? 1),
-      kind,
-      ...(kind === "ration" ? { uses: RATION_REPAS } : {}),
+      slots: Number(slots),
+      kind: k,
+      ...(k === "ration" ? { uses: RATION_REPAS } : {}),
     });
     form.reset();
+    setSlots("1");
+    setKind("equipement");
   }
 
   return (
@@ -445,20 +512,30 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
           « 1 lign » ; à 320, deux sur un rang le tronquaient encore. Ils
           s'empilent donc sous 640 px. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <select name="slots" defaultValue={1} aria-label="Encombrement" className={cn(selectCls, "h-11 min-w-0")}>
-          {ENCOMBREMENT.map((e) => (
-            <option key={e.value} value={e.value}>
-              {e.label}
-            </option>
-          ))}
-        </select>
-        <select name="kind" defaultValue="equipement" aria-label="Type" className={cn(selectCls, "h-11 min-w-0")}>
-          {KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {kind}
-            </option>
-          ))}
-        </select>
+        <Select value={slots} onValueChange={setSlots}>
+          <SelectTrigger aria-label="Encombrement" className="h-11 w-full min-w-0 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ENCOMBREMENT.map((e) => (
+              <SelectItem key={e.value} value={String(e.value)}>
+                {e.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={kind} onValueChange={setKind}>
+          <SelectTrigger aria-label="Type" className="h-11 w-full min-w-0 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {KINDS.map((kd) => (
+              <SelectItem key={kd} value={kd}>
+                {KIND_LABEL[kd]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <Button type="submit" size="lg" className="h-11 w-full sm:w-auto" disabled={disabled}>
         <Plus /> Ajouter
@@ -588,7 +665,7 @@ export function InventoryEditor({
                       : formatAttaque(l.item.degats, l.item.bonus)
                         ? `, dé ${formatAttaque(l.item.degats, l.item.bonus)}`
                         : ""
-                  }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""}`}
+                  }${ETAT_LABEL[l.item.etat] ? `, ${ETAT_LABEL[l.item.etat].toLowerCase()}` : ""}, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""}`}
                 >
                   <span
                     className={cn(
@@ -604,9 +681,17 @@ export function InventoryEditor({
                       {l.item.uses ?? 0} repas
                     </span>
                   ) : (
-                    <span className="w-14 shrink-0 whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground">
-                      {formatAttaque(l.item.degats, l.item.bonus) || "—"}
-                    </span>
+                    <>
+                      <EtatDot etat={l.item.etat} />
+                      <span
+                        className={cn(
+                          "w-14 shrink-0 whitespace-nowrap text-center text-sm tabular-nums text-muted-foreground",
+                          l.item.etat === "cassee" && "line-through",
+                        )}
+                      >
+                        {formatAttaque(l.item.degats, l.item.bonus) || "—"}
+                      </span>
+                    </>
                   )}
                   {/* Redondante en petit : un objet encombrant occupe déjà deux
                       lignes visibles, dont une « ↳ ». On rend ses pixels au nom. */}
@@ -703,6 +788,7 @@ export function InventoryEditor({
       {!readOnly && (
         <>
           <ItemDialog
+            key={enEdition?.id}
             item={enEdition}
             ligne={lines.find((l) => l.kind === "item" && l.item.id === editId)?.line ?? null}
             save={save}

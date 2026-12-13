@@ -66,8 +66,8 @@
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
-1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter (sinon : `--go --seulement <adresse>` renvoie l'e-mail).
-2. **Pousser `dev`** (script d'invitations `659d2e6` et journal de session, non poussés).
+1. **Supprimer le mot de passe d'application utilisé pour les invitations** chez Google, (le fichier `.env.smtp` est déjà supprimé). Vérifier que Sofiane, Sarah, Solveig et Antoine arrivent à se connecter : la roue de la page MJ le montre maintenant (point rouille = au moins un joueur jamais venu ; 2 en fin de journée), et « Renvoyer l'invitation » est sur `/mj/reglages`.
+2. ~~**Pousser `dev`**~~ : fait (`dev` et `main` à jour en fin de journée).
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
 4. **Fin de la tâche 6** :
    - Adrien : supprimer le projet Supabase dans son tableau de bord ;
@@ -132,8 +132,118 @@ Autres points :
   3. Page « Réglages de la table » : joueurs jamais connectés en tête, formulaire d'invitation sous la liste. 404 pour un joueur, comme `/mj`.
 - 129 tests, `tsc`, build OK. Vérifié au navigateur en 1280 px (roue, infobulle, page, renvoi) et en 390 px (pas de débordement). Un joueur reçoit bien un 404.
 
+- Mis en ligne avec l'accord d'Adrien : `main` `e4eaebb`, déploiement Vercel réussi. `/` 200, `/mj` et `/mj/reglages` redirigent vers la connexion sans session.
+
 ### Reste à faire
-- Mettre en ligne `e21231a` (accord d'Adrien).
+- Sofiane : voir la roue avec le point (2 joueurs jamais connectés en production) et renvoyer les invitations si besoin.
 
 ### Décisions
 - Les gestes rares du MJ vont sur `/mj/reglages`, derrière la roue. La page MJ ne garde que le jeu.
+
+## Suite : cadrage des nouvelles demandes de la table (soir)
+
+Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, coder à la fin**.
+
+### Réalisé
+- **Données corrigées en production** (accord d'Adrien) : 4 objets passés en type `arme` : Hache de Coltar (`cms06u22100050n1q0o3kcymv`, avant `equipement`), Bâton de Lotus (`cmxkkexhe000ll5042susuwo3`, avant `equipement`), Arme de jet de Lotus (`cmxkkf8l6000nl504z9qthq2b`, avant `equipement`), Épée courte de Lotus (`cmxkrxrqb0004l907ny8b1t65`, avant `armure`). Même chose en base locale. Les 17 armes des 4 PJ sont maintenant de type `arme`.
+- Canevas du point 1 : https://claude.ai/artifact/Uabn3nVHbZ3bMepnZ8kskP (A, B, C pour les armes ; T1, T2 pour le type).
+- Code commencé puis mis en pause (non commité, sur `dev`) : `weaponSummary()` dans `src/lib/inventory.ts` + 2 tests dans `inventory.test.ts` (passent).
+
+### Décisions (cadrage)
+1. **Armes sur la page MJ** : une ligne d'armes sous chaque PJ (maquette A), cartes téléphone aussi. Arme = objet de type `arme`, doublons regroupés (×2), « dé ? » si pas de dé. **Type d'objet en boutons** dans la fenêtre de l'objet (maquette T1) : Arme · Armure · Équipement · Grimoire · Ration ; dé + bonus pour une arme, repas pour une ration. Raison : le type se choisissait à l'ajout puis devenait invisible.
+2. **Endommagée / Cassée** : repère seul (aucun calcul), sur armes et armures. Trois boutons Intacte · Endommagée · Cassée dans la fenêtre de l'objet. Visible sur la ligne d'inventaire et la page MJ ; dé barré si cassée. Joueur et MJ le changent. Migration : un champ d'état sur `Item`.
+3. **Potions / rations** : **mis de côté**, demande trop vague. Constat en base : les 4 joueurs rangent leurs rations dans l'encart Potions ; les potions à effet (anti-feu, invisibilité) sont en équipement ; « Ration avariée » existe.
+4. **Dés** : les joueurs gardent leurs vrais dés ; **seul le MJ lance dans l'app**. Bouton dé flottant sur la page MJ → petit panneau. Un seul dé (d4 d6 d8 d10 d12 d20), bonus/malus par −/+, résultat « brut ± bonus = total », 5 derniers jets en mémoire de page (rien en base, pas de temps réel).
+5. **Livre MJ** : démarre vide, le MJ écrit tout, privé au MJ. Bouton « Donner à… » qui copie une entrée dans l'inventaire d'un PJ (un sort → un grimoire). Onglets Potions, Sorts, Objets, **Créatures**.
+6. **Running order** = **ordre de tour en combat**. Le MJ range à la main (PJ en tête par défaut). PJ d'un clic, créatures piochées dans le bestiaire avec PV à décompter. Visible du MJ seul.
+7. **Bestiaire** : démarre vide, le MJ écrit tout. C'est le 4e onglet du livre MJ (fiche : nom, PV, armure, FOR, DEX, VOL, attaques, critique, description).
+8. **PV max** : revient **pour les PV seulement** (revient sur la décision de juillet), repère « 7/9 » sans plafond, réglable par joueur et MJ. Les `pvMax` actuels (Coltar 10, autres 1, valeurs de juillet) seront **effacés** : affichage « PV/? » jusqu'au réglage. Demande sans doute `pvMax` nullable.
+
+### Maquettes et repasses
+- Maquettes des points 2, 4, 5+7, 6 et 8 ajoutées au même canevas (renommé « Cairn JDR · Nouvelles demandes de la table »).
+- Quatre repasses utilisateur faites et appliquées (accord d'Adrien) :
+  1. PV max non réglé : bouton « Mon max = PV actuels » dans la fenêtre des PV.
+  2. État de l'objet remonté juste sous le type.
+  3. Bouton dé sur les trois pages MJ (page MJ, Livre, Combat) ; bonus remis à 0 quand on change de dé ; un clic sur l'attaque d'une créature en combat ouvre le dé déjà choisi.
+  4. Écran « Nouvelle entrée » du livre maquetté (champs selon l'onglet, stats pour une créature).
+  5. Règles : potion donnée en double → quantité +1 ; don refusé si le PJ n'a plus de ligne libre ; combat en cours gardé sur l'ordinateur du MJ (survit au rechargement) ; PV des PJ relus toutes les quelques secondes sur la page Combat ; « Fin du combat » annulable quelques secondes.
+
+- Icônes d'état (choix d'Adrien) : fissure ocre = Endommagée, lame brisée rouille = Cassée. Icône seule sur la ligne d'inventaire du téléphone ; icône + mot dans la fenêtre de l'objet et sur la page MJ.
+- Arme sans dé sur la page MJ : **le nom seul** (« dé ? » abandonné).
+- **Animation du dé retenue : D, dé en 3D** (SVG calculé, sans bibliothèque), forme réelle de chaque dé. Il roule 0,9 s et se pose sur le jet brut ; avec un bonus, une pastille « +2 » descend sur le dé, puis il bascule sur une face qui affiche le total en doré (0,45 s), même si ce total n'existe pas sur le dé (21, 0, négatif). Sans bonus, pas de bascule. Mouvements réduits respectés. Le code de la maquette (`AnimDe3D.dc.html` du canevas) sert de base : géométrie des 6 dés vérifiée par simulation.
+- Alignement vertical des pastilles d'état sur la page MJ corrigé (centrées, plus sur la ligne de base).
+
+- Dernière repasse : deux conforts appliqués (clic sur le dé pour finir l'animation ; bouton « Mes PV sont au max : N »). Maquettes validées par Adrien.
+- **Plan écrit** : `docs/superpowers/plans/2026-12-13-demandes-table.md` (lots A à D, no-gos, fondrières). Code du dé 3D copié dans `docs/maquettes/de-3d.dc.html`.
+
+### Reste à faire (cadrage → code)
+1. ~~Coder les lots A, B, C, D~~ : fait, voir la section suivante.
+2. La migration du lot A efface les PV max en production : prévenir la table.
+3. Point 3 (potions/rations) : attendre une demande précise de la table.
+
+## Suite : code des lots A à D (sur `dev`, rien en ligne)
+
+### Réalisé
+- Lot A (`1cc93af`) : ligne d'armes sous chaque PJ sur la page MJ ; type en boutons et état (Intacte, Endommagée, Cassée) dans la fenêtre de l'objet ; icône d'état et dé barré sur la ligne d'inventaire ; PV max revenu comme repère (x/max ou x/?). Migration `20261213210000_item_etat_pv_max`.
+- Lot B (`d3be582`) : dé 3D du MJ (bouton rond en bas à droite). Correction par rapport à la maquette : la vue de trois-quarts passe de 28° à 16°, sinon une face voisine passait devant le résultat sur le d20. Un test le vérifie pour chaque face de chaque dé. Chiffres décoratifs atténués.
+- Lot C (`5b8c827`) : livre du MJ `/mj/livre` (Potions, Sorts, Objets, Créatures), « Donner à… ». Migration `20261213220000_book_entry`. Liens « Livre du MJ » et « Combat » dans le bandeau de la page MJ.
+- Lot D (`daee592`) : ordre de tour `/mj/combat`, gardé dans le navigateur du MJ.
+- 153 tests, `tsc` et build passent. Tout vérifié au navigateur sur `next start -p 3100`.
+- Le sélecteur « Rôle local » (local seulement) passe en bas à gauche, pour laisser la place au dé.
+
+### Reste à faire
+- Accord d'Adrien pour pousser sur `main` et appliquer les 2 migrations en production. La première efface les PV max : prévenir la table.
+- Point 3 (potions / rations) laissé de côté : demande trop vague.
+
+### Décisions
+- `/simplify` a été oublié avant les commits B et C ; passé avant le commit D, sur les trois lots.
+- `cc6bf46` : tous les éléments interactifs passent en Radix UI (choix en boutons, listes, onglets, menu, panneau du dé, case Épuisé·e, repli Histoire, infobulles). Noms longs gérés : nom d'arme coupé à 12rem sur le tableau MJ, avec le nom complet au survol ; il passe à la ligne sur téléphone. Seul le sélecteur « Rôle local » (local uniquement) garde une liste native.
+- Décision : shadcn avait installé un paquet npm parasite `cn` ; retiré, les imports pointent vers `@/lib/utils`.
+- `df7e083` : la main (`cursor: pointer`) sur tout élément cliquable. Tailwind v4 ne la met plus sur les boutons et Radix ne gère que le comportement. Une seule règle dans `globals.css` ; un élément désactivé garde la flèche.
+
+## Fin de session
+
+### Réalisé
+- Les 7 demandes cadrées de la table sont codées sur `dev` (lots A à D), plus la conversion Radix, les noms longs et le curseur.
+- 153 tests, `tsc` et build passent ; chaque écran vérifié au navigateur (390 px et 1280 px).
+
+### Reste à faire (priorité)
+1. Accord d'Adrien pour pousser `dev` sur `main` (mise en ligne Vercel).
+2. Appliquer en production les migrations `20261213210000_item_etat_pv_max` et `20261213220000_book_entry`. La première efface les PV max : prévenir la table que chacun règle le sien.
+3. Après la mise en ligne : faire essayer le dé, le livre et le combat à Sofiane, sur son ordinateur.
+4. Point 3 (potions / rations) : attendre une demande précise de la table.
+
+### Blockers
+- Aucun technique. La mise en ligne attend l'accord d'Adrien.
+
+### Décisions
+- Le combat reste dans le navigateur du MJ (localStorage) : pas de partage entre appareils.
+- Le livre et le bestiaire démarrent vides : le MJ écrit tout, pas de contenu SRD.
+- Ne pas créer de base fantôme : pour comparer schéma et base, `prisma migrate diff --from-url --to-schema-datamodel`.
+- Un serveur de test `next start -p 3100` resté ouvert sert l'ancien build après un nouveau `next build` : vérifier `lsof -ti :3100` avant de relancer.
+
+
+## Suite : livre d'exemples et panneau latéral (nuit)
+
+### Réalisé
+- **Livre du MJ, entrées d'exemple** (base locale seulement) : 6 potions (liste de prix de la table, potions de soins « Soigne 1dX PV »), Flammèche, Caillou magique, Onyx, Squelette (bestiaire Cairn). Script rejouable `scripts/livre-exemples.sql` (à lancer en production après la migration du livre).
+- **Panneau latéral** : maquette A sur le canevas (artboard `PanneauA`), trois repasses, validée par Adrien. Spec `docs/superpowers/specs/2026-12-13-panneau-mj-design.md`, plan `docs/superpowers/plans/2026-12-13-panneau-mj.md`.
+- Codé sur `dev` (`99ff413`, non poussé) :
+  1. Livre et Combat dans un panneau de 420 px à droite de `/mj` ; pousse la page dès 1280 px, recouvre en dessous, pleine largeur sur téléphone.
+  2. Boutons Livre, Combat et roue sous le portrait, accrochés en haut à droite au défilement.
+  3. Ordre de tour par glisser-déposer (dnd-kit, poignée seule, clavier et tactile).
+  4. Clic sur une créature du combat → sa fiche ; « Combat · R2 » pendant la lecture du Livre ; PJ du tour surligné dans le tableau ; Échap ferme ; onglet gardé au rechargement, sans animation.
+  5. `/mj/livre` et `/mj/combat` redirigent vers `/mj`. « Épée (d6) ou arc (d6) » donne deux attaques.
+- 158 tests, `tsc` et build OK. Vérifié au navigateur à 1440, 1280, 1024 et 390 px (souris, clavier, Échap, rechargement, formulaire).
+
+### Reste à faire
+1. Accord d'Adrien pour pousser `dev` sur `main` (lots A à D + panneau), appliquer les 2 migrations, puis lancer `scripts/livre-exemples.sql` en production.
+2. ~~Confort : au rechargement, le bouton dé glissait vers sa place~~ : corrigé, il glisse seulement avec le panneau.
+
+- Dé : les jets précédents passent sur une ligne de pastilles (« d20 · 13 », détail au survol) ; le panneau du dé garde la même hauteur du premier au cinquième jet.
+
+### Décisions
+- La roue des réglages descend sous le portrait avec Livre et Combat (remplace le choix du 13/12 « roue en haut du bandeau »).
+- Un clic sur Livre ou Combat ouvre toujours l'onglet ; fermer = croix ou Échap.
+- dnd-kit « classique » (`@dnd-kit/core` + `sortable`), pas le nouveau `@dnd-kit/react` encore en 0.x.
+- Leçon : une classe `duration-*` sans propriété de transition anime toutes les propriétés ; la poser seulement quand la page est prête.

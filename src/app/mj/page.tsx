@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, Settings, Shield } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
+import { listBook } from "@/app/actions/book";
+import { combatPcs } from "@/app/actions/combat";
+import { MjPanelAside, MjPanelProvider, MjToolButtons } from "@/components/MjPanel";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
 import { listPlayers } from "@/app/actions/players";
 import { uploadMjPortrait } from "@/app/actions/upload";
-import { totalPotions, totalRepas, usedSlots } from "@/lib/inventory";
+import { totalPotions, totalRepas, usedSlots, weaponSummary, type WeaponSummary } from "@/lib/inventory";
+import { EtatBadge } from "@/components/EtatIcon";
+import { DiceRoller } from "@/components/DiceRoller";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { ANIMATED_MJ_PORTRAITS } from "@/lib/animated-portraits";
@@ -29,11 +36,13 @@ export default async function MjPage() {
   if (!viewer) redirect("/?login=1");
   // A player does not learn that this page exists
   if (!isMj(viewer)) notFound();
-  const [characters, notes, campaign, players] = await Promise.all([
+  const [characters, notes, campaign, players, book, pcs] = await Promise.all([
     listCharacters(),
     listNotes(),
     getCampaign(),
     listPlayers(),
+    listBook(),
+    combatPcs(),
   ]);
 
   const mjAnimatedSrc = ANIMATED_MJ_PORTRAITS[campaign.id];
@@ -47,9 +56,9 @@ export default async function MjPage() {
       : "Réglages de la table";
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 pb-10 sm:px-6">
-      {/* Hero plein écran (comme la fiche perso), décliné MJ */}
-      <div className="relative left-1/2 right-1/2 -mx-[50vw] h-[26rem] w-screen overflow-hidden bg-ink sm:h-[30rem]">
+    <MjPanelProvider pcs={pcs}>
+      {/* Hero across the content column (comme la fiche perso), décliné MJ */}
+      <div className="relative h-[26rem] w-full overflow-hidden bg-ink sm:h-[30rem]">
         {/* Fond : portrait MJ adouci, remplit les bords */}
         <Image
           src={campaign.mjImageUrl || "/default-character.webp"}
@@ -95,23 +104,6 @@ export default async function MjPage() {
                 <ArrowLeft /> Accueil
               </Link>
             </Button>
-            {/* Rare gestures (players, invitations) live on their own page; the dot says when one is due */}
-            <Link
-              href="/mj/reglages"
-              aria-label={settingsLabel}
-              className="group relative flex size-11 items-center justify-center rounded-full bg-ink/55 text-parch outline-none backdrop-blur-sm transition-colors hover:bg-ink/75 focus-visible:ring-3 focus-visible:ring-parch/60"
-            >
-              <Settings className="size-5" />
-              {nbWaiting > 0 && (
-                <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#d0634b] ring-2 ring-ink" />
-              )}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-0 top-full z-10 mt-2 hidden whitespace-nowrap rounded-md bg-ink px-3 py-1.5 text-sm text-parch shadow-lg group-hover:block group-focus-visible:block"
-              >
-                {settingsLabel}
-              </span>
-            </Link>
           </div>
         </div>
 
@@ -145,11 +137,14 @@ export default async function MjPage() {
         </div>
       </div>
 
+      <main className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
       <div className="mt-8 space-y-8 sm:mt-10 sm:space-y-10">
       <section>
         <div className="mb-4 flex items-center gap-3">
           <h2 className="font-cairn text-2xl leading-none">Personnages</h2>
           <div className="h-px flex-1 bg-line" />
+          {/* The table's tools during play open in the side panel; the settings page holds the rare gestures */}
+          <MjToolButtons settingsLabel={settingsLabel} nbWaiting={nbWaiting} />
         </div>
 
         {nbCharacters === 0 ? (
@@ -175,11 +170,15 @@ export default async function MjPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {characters.map((c) => (
+                  {characters.map((c) => {
+                    const armes = weaponSummary(c.items);
+                    return (
+                    <Fragment key={c.id}>
                     <tr
-                      key={c.id}
+                      data-pc-row={c.id}
                       className={cn(
-                        "border-b border-line/60 transition-colors last:border-0 hover:bg-primary/5",
+                        "border-b border-line/60 last:border-0",
+                        armes.length > 0 && "border-b-0",
                         c.epuise && "bg-destructive/5",
                       )}
                     >
@@ -202,7 +201,9 @@ export default async function MjPage() {
                           </span>
                         </Link>
                       </td>
-                      <td className="tabular-nums">{c.pv}</td>
+                      <td className="whitespace-nowrap tabular-nums">
+                        <PvSur pv={c.pv} max={c.pvMax} />
+                      </td>
                       <td className="tabular-nums">{c.force}</td>
                       <td className="tabular-nums">{c.dex}</td>
                       <td className="tabular-nums">{c.vol}</td>
@@ -219,7 +220,16 @@ export default async function MjPage() {
                       </td>
                       <td className="tabular-nums">{usedSlots(c.items, c.fatigue)}/10</td>
                     </tr>
-                  ))}
+                    {armes.length > 0 && (
+                      <tr data-pc-row={c.id} className={cn("border-b border-line/60 last:border-0", c.epuise && "bg-destructive/5")}>
+                        <td colSpan={11} className="pt-0 pb-2.5 !pl-16">
+                          <Armes armes={armes} compact />
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -227,7 +237,7 @@ export default async function MjPage() {
             {/* Mobile : cartes empilées */}
             <div className="grid gap-3 md:hidden">
               {characters.map((c) => (
-                <Card key={c.id} className="gap-2 p-3">
+                <Card key={c.id} data-pc-row={c.id} className="gap-2 p-3">
                   <div className="flex items-center gap-3">
                     <span className="relative size-11 shrink-0 overflow-hidden rounded border border-line bg-[#ddd2b4]">
                       <Image
@@ -248,7 +258,7 @@ export default async function MjPage() {
                   </div>
                   <Separator />
                   <dl className="grid grid-cols-3 gap-y-2 text-sm tabular-nums">
-                    <Stat label="PV" value={c.pv} />
+                    <Stat label="PV" value={<PvSur pv={c.pv} max={c.pvMax} />} />
                     <Stat label="Slots" value={`${usedSlots(c.items, c.fatigue)}/10`} />
                     <Stat label="FOR" value={c.force} />
                     <Stat label="DEX" value={c.dex} />
@@ -258,6 +268,15 @@ export default async function MjPage() {
                     <Stat label="Potions" value={orTiret(totalPotions(c.items))} />
                     <Stat label="Rations" value={orTiret(totalRepas(c.items))} />
                   </dl>
+                  {weaponSummary(c.items).length > 0 && (
+                    <>
+                      <Separator />
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">Armes</p>
+                        <Armes armes={weaponSummary(c.items)} />
+                      </div>
+                    </>
+                  )}
                 </Card>
               ))}
             </div>
@@ -267,7 +286,10 @@ export default async function MjPage() {
 
         <MjNotes notes={notes} />
       </div>
-    </main>
+      </main>
+      <MjPanelAside entries={book} characters={characters.map((c) => ({ id: c.id, name: c.name }))} />
+      <DiceRoller />
+    </MjPanelProvider>
   );
 }
 
@@ -282,5 +304,53 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
       <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
       <dd className="font-medium">{value}</dd>
     </div>
+  );
+}
+
+/** PV with the max as a marker: "6/9", or "6/?" while the player has not set it. */
+function PvSur({ pv, max }: { pv: number; max: number | null }) {
+  return (
+    <>
+      {pv}
+      <span className="text-muted-foreground">/{max ?? "?"}</span>
+    </>
+  );
+}
+
+// Past this length a name may be cut on the table: the full name shows on hover
+const LONG_NAME = 22;
+
+/**
+ * The weapons of a character, one line: name, attack die, state. A weapon without a die shows its name alone.
+ * `compact` (desktop table): a long name is cut so the die stays next to it. On a phone card it wraps instead.
+ */
+function Armes({ armes, compact = false }: { armes: WeaponSummary[]; compact?: boolean }) {
+  return (
+    <ul aria-label="Armes" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6">
+      {armes.map((w, i) => (
+        <li key={i} className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+          <ArmeNom name={w.name || "Sans nom"} compact={compact} />
+          {w.attaque && (
+            <span className={cn("font-semibold tabular-nums", w.etat === "cassee" && "font-normal text-muted-foreground line-through")}>
+              {w.attaque}
+            </span>
+          )}
+          {w.count > 1 && <span className="text-muted-foreground">×{w.count}</span>}
+          <EtatBadge etat={w.etat} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ArmeNom({ name, compact }: { name: string; compact: boolean }) {
+  if (!compact) return <span className="min-w-0 break-words">{name}</span>;
+  const cut = <span className="max-w-[12rem] min-w-0 truncate">{name}</span>;
+  if (name.length <= LONG_NAME) return cut;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{cut}</TooltipTrigger>
+      <TooltipContent>{name}</TooltipContent>
+    </Tooltip>
   );
 }
