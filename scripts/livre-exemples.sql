@@ -4,9 +4,9 @@
 -- Run after migration 20261213220000_book_entry. Safe to run again.
 BEGIN;
 INSERT INTO "BookEntry" (id, category, name, description, pv, armure, force, dex, vol, attaques, critique, "updatedAt") VALUES
- ('livre-ex-potion-mineure','potion','Potion mineure','1d3. Prix : 2 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
- ('livre-ex-potion-normale','potion','Potion normale','1d6. Prix : 3 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
- ('livre-ex-potion-majeure','potion','Potion majeure','1d10. Prix : 5 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
+ ('livre-ex-potion-mineure','potion','Potion mineure','Soigne 1d3 PV. Prix : 2 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
+ ('livre-ex-potion-normale','potion','Potion normale','Soigne 1d6 PV. Prix : 3 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
+ ('livre-ex-potion-majeure','potion','Potion majeure','Soigne 1d10 PV. Prix : 5 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
  ('livre-ex-potion-anti-feu','potion','Potion anti-feu','Durée : 4 minutes. Prix : 6 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
  ('livre-ex-potion-invisibilite','potion','Potion d''invisibilité','Durée : 4 minutes. Prix : 6 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
  ('livre-ex-potion-guili','potion','Potion de guili','Fait rigoler celui qui la boit. Prix : 1 PO.',NULL,NULL,NULL,NULL,NULL,'','',now()),
