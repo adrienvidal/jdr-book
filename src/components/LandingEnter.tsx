@@ -345,7 +345,9 @@ function LoginDialog({
         ) : (
           <>
             <DialogDescription className="text-center">
-              Si cette adresse est invitée, un code vient de partir.
+              Code envoyé à{" "}
+              <span className="break-all font-medium text-foreground">{email.trim().toLowerCase()}</span>.
+              Il n&apos;arrive que si cette adresse est invitée.
             </DialogDescription>
             <form onSubmit={signIn} className="mt-2 space-y-4 text-left">
               <div className="space-y-1.5">
@@ -355,11 +357,11 @@ function LoginDialog({
                   name="code"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={6}
                   required
                   autoFocus
                   value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  // No maxLength: it would cut a pasted « 123 456 » before the filter runs
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   aria-invalid={!!error}
                   className="text-center text-lg tracking-[0.4em]"
                 />

@@ -15,7 +15,16 @@ import { Input } from "@/components/ui/input";
  * veut savoir combien il en reste — le joueur pendant l'échange, le MJ sur sa
  * page. Elle vit donc à part des petits objets, avec sa quantité.
  */
-export function PotionsCard({ characterId, potions }: { characterId: string; potions: Item[] }) {
+export function PotionsCard({
+  characterId,
+  potions,
+  readOnly = false,
+}: {
+  characterId: string;
+  potions: Item[];
+  /** Fiche d'un autre : le nom et la quantité, sans ± ni ajout. */
+  readOnly?: boolean;
+}) {
   // Quantités en état local : les ± se touchent par rafales, l'écriture part
   // après 400 ms de silence avec la valeur d'arrivée, comme pour les stats.
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -61,8 +70,24 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
 
       {potions.length === 0 ? (
         <p className="py-1 text-sm text-muted-foreground">
-          Aucune potion. Ajoute-les ici pour que le MJ les voie.
+          {readOnly ? "Aucune potion." : "Aucune potion. Ajoute-les ici pour que le MJ les voie."}
         </p>
+      ) : readOnly ? (
+        <ul className="divide-y divide-line/60">
+          {potions.map((p) => {
+            const v = valueOf(p);
+            return (
+              <li key={p.id} className="flex min-h-11 items-center gap-1.5 py-1.5">
+                <span className={cn("min-w-0 flex-1 break-words leading-tight", v === 0 && "text-muted-foreground")}>
+                  {p.name || "Sans nom"}
+                </span>
+                <span className={cn("w-8 text-center text-lg font-semibold tabular-nums", v === 0 && "text-muted-foreground")}>
+                  {v}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <ul className="divide-y divide-line/60">
           {potions.map((p) => {
@@ -125,6 +150,7 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
         </ul>
       )}
 
+      {!readOnly && (
       <form onSubmit={onAdd} className="mt-2 flex gap-2 border-t border-line/70 pt-3">
         <Input
           {...NO_AUTOFILL}
@@ -137,6 +163,7 @@ export function PotionsCard({ characterId, potions }: { characterId: string; pot
           <Plus /> Ajouter
         </Button>
       </form>
+      )}
     </section>
   );
 }
