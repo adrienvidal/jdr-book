@@ -17,10 +17,12 @@
   Corrections finales : erreur d'envoi visible, URL du site avec repli, garde qui refuse les tests sur une base non locale, changement de fiche en une transaction.
 - **Découvert et corrigé** : avant aujourd'hui, `npm test` écrivait dans la base de production.
 - Base locale vérifiée à la fin : Campaign=1 Character=4 Item=45 Note=3, 0 compte.
+- Branche `dev` poussée sur GitHub.
+- **Neon** : connexion faite (`neonctl auth`). Projet `jdr-book` créé dans l'organisation perso (`org-blue-fire-11154492`, projet `odd-pine-98967068`, Francfort, Postgres 18), branches `main` et `dev`. Adresses rangées dans `.env.neon` (ignoré par git). Worktree `.superpowers/lot1` au commit `2ef066f`. Les 5 migrations sont posées sur la branche Neon `dev` (tâche 4, étape 3).
 
 ## Reste à faire
 - **Tâches manuelles du plan (4, 5, 6, 13)**, dans cet ordre :
-  1. Adrien : `! npx neonctl auth`, créer le bucket R2 `jdr-book-portraits` (adresse publique + clé limitée au bucket), installer la CLI Vercel ou passer par le tableau de bord, mot de passe SMTP.
+  1. Adrien : créer le bucket R2 `jdr-book-portraits` (adresse publique + clé limitée au bucket), installer la CLI Vercel ou passer par le tableau de bord, mot de passe SMTP.
   2. Tâche 4 : répétition sur la branche Neon `dev`, depuis le worktree `jdr-book/.superpowers/lot1` au commit `2ef066f`.
   3. Tâche 5 : bascule de production (hors partie, feu vert d'Adrien). Noter l'id du déploiement Lot 1.
   4. Tâche 6 : retirer Supabase du code après validation à l'usage. Projet Supabase gardé un mois.
