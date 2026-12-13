@@ -1,25 +1,57 @@
-import { afterAll, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({ redirect: () => {} }));
+// A fake session over real users: the real getViewer and guards run against the local base
+vi.mock("next/headers", async () => (await import("@/test/viewer-session")).sessionMocks().headers);
+vi.mock("@/lib/better-auth", async () => (await import("@/test/viewer-session")).sessionMocks().betterAuth);
 
 import { prisma } from "@/lib/prisma";
+import { getViewer } from "@/lib/viewer";
+import { cleanUsers, makeUser, signIn } from "@/test/viewer-session";
 import {
   addItem,
   createCharacter,
+  createCharacterForm,
   deleteCharacter,
+  deleteItem,
   getCharacter,
+  listCharacters,
   updateCharacter,
+  updateItem,
 } from "@/app/actions/characters";
+import { createNote, deleteNote, listNotes, updateNote } from "@/app/actions/notes";
+import { getCampaign, updateCampaignTitle } from "@/app/actions/campaign";
+import { uploadMjPortrait, uploadPortrait } from "@/app/actions/upload";
 
+const DENIED = "Accès refusé";
 const created: string[] = [];
+let mj: string;
+let alice: string;
+let bob: string;
+
+beforeAll(async () => {
+  mj = await makeUser("mj", "mj");
+  alice = await makeUser("alice", "joueur");
+  bob = await makeUser("bob", "joueur");
+});
+
+beforeEach(() => signIn(mj));
+
 afterAll(async () => {
   await prisma.character.deleteMany({ where: { id: { in: created } } });
+  await cleanUsers();
   await prisma.$disconnect();
 });
 
-test("cycle de vie d'un personnage", async () => {
-  const id = await createCharacter("Bran");
+async function create(name: string): Promise<string> {
+  const id = await createCharacter(name);
   created.push(id);
+  return id;
+}
+
+test("cycle de vie d'un personnage", async () => {
+  const id = await create("Bran");
   await updateCharacter(id, { force: 12, pv: 4, pvMax: 4 });
   await addItem(id, { name: "épée", slots: 1, kind: "arme", degats: "d6", bonus: 2 });
   const c = await getCharacter(id);
@@ -30,3 +62,162 @@ test("cycle de vie d'un personnage", async () => {
   await deleteCharacter(id);
   expect(await getCharacter(id)).toBeNull();
 });
+
+describe("rôles", () => {
+  let aliceChar: string;
+  let bobChar: string;
+  let bobItem: string;
+
+  beforeAll(async () => {
+    signIn(alice);
+    aliceChar = await create("Alba");
+    signIn(bob);
+    bobChar = await create("Boro");
+    await addItem(bobChar, { name: "corde", slots: 1, kind: "equipement" });
+    bobItem = (await prisma.item.findFirstOrThrow({ where: { characterId: bobChar } })).id;
+  });
+
+  test("le MJ crée une fiche sans propriétaire", async () => {
+    const id = await create("Sans maître");
+    expect((await prisma.character.findUniqueOrThrow({ where: { id } })).userId).toBeNull();
+  });
+
+  test("une fiche créée par un joueur lui appartient", async () => {
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: aliceChar } })).userId).toBe(alice);
+    signIn(alice);
+    await expect(create("Seconde")).rejects.toThrow(DENIED);
+    await expect(createCharacterForm(form("Seconde"))).rejects.toThrow(DENIED);
+  });
+
+  test("un joueur modifie sa fiche et ses objets", async () => {
+    signIn(alice);
+    await updateCharacter(aliceChar, { force: 7 });
+    await addItem(aliceChar, { name: "lanterne", slots: 1, kind: "equipement" });
+    const item = await prisma.item.findFirstOrThrow({ where: { characterId: aliceChar } });
+    await updateItem(item.id, { name: "lanterne sourde" });
+    await deleteItem(item.id);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: aliceChar } })).force).toBe(7);
+  });
+
+  test("un joueur lit toutes les fiches", async () => {
+    signIn(alice);
+    expect((await getCharacter(bobChar))?.name).toBe("Boro");
+    expect((await listCharacters()).map((c) => c.id)).toContain(bobChar);
+  });
+
+  test("un joueur ne modifie pas la fiche d'un autre", async () => {
+    signIn(alice);
+    await expect(updateCharacter(bobChar, { name: "Volé" })).rejects.toThrow(DENIED);
+    await expect(uploadPortrait(bobChar, new FormData())).rejects.toThrow(DENIED);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: bobChar } })).name).toBe("Boro");
+  });
+
+  test("un joueur ne touche pas l'objet d'un autre", async () => {
+    signIn(alice);
+    await expect(updateItem(bobItem, { name: "volée" })).rejects.toThrow(DENIED);
+    await expect(deleteItem(bobItem)).rejects.toThrow(DENIED);
+    await expect(addItem(bobChar, { name: "piège", slots: 1, kind: "equipement" })).rejects.toThrow(DENIED);
+    expect((await prisma.item.findUniqueOrThrow({ where: { id: bobItem } })).name).toBe("corde");
+    expect(await prisma.item.count({ where: { characterId: bobChar } })).toBe(1);
+  });
+
+  test("un joueur ne déplace pas un objet ni sa fiche vers un autre", async () => {
+    signIn(alice);
+    await addItem(aliceChar, { name: "dague", slots: 1, kind: "arme", characterId: bobChar } as never);
+    const dague = await prisma.item.findFirstOrThrow({ where: { name: "dague", characterId: { in: [aliceChar, bobChar] } } });
+    expect(dague.characterId).toBe(aliceChar);
+    await updateItem(dague.id, { characterId: bobChar } as never);
+    expect((await prisma.item.findUniqueOrThrow({ where: { id: dague.id } })).characterId).toBe(aliceChar);
+    await updateCharacter(aliceChar, { userId: bob });
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: aliceChar } })).userId).toBe(alice);
+    await deleteItem(dague.id);
+  });
+
+  test("un joueur ne supprime aucune fiche", async () => {
+    signIn(alice);
+    await expect(deleteCharacter(aliceChar)).rejects.toThrow(DENIED);
+    await expect(deleteCharacter(bobChar)).rejects.toThrow(DENIED);
+    expect(await prisma.character.count({ where: { id: { in: [aliceChar, bobChar] } } })).toBe(2);
+  });
+
+  test("un joueur n'écrit pas de note MJ ni de réglage de campagne", async () => {
+    signIn(alice);
+    const before = await prisma.note.count();
+    await expect(createNote()).rejects.toThrow(DENIED);
+    await expect(listNotes()).rejects.toThrow(DENIED);
+    await expect(updateNote("x", { title: "t" })).rejects.toThrow(DENIED);
+    await expect(deleteNote("x")).rejects.toThrow(DENIED);
+    await expect(updateCampaignTitle("Usurpateur")).rejects.toThrow(DENIED);
+    await expect(uploadMjPortrait(new FormData())).rejects.toThrow(DENIED);
+    expect(await prisma.note.count()).toBe(before);
+    expect((await getCampaign()).mjTitle).not.toBe("Usurpateur");
+  });
+
+  test("après suppression par le MJ, le joueur recrée une fiche, et une seule", async () => {
+    await deleteCharacter(bobChar);
+    signIn(bob);
+    const again = await create("Boro II");
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: again } })).userId).toBe(bob);
+    await expect(create("Boro III")).rejects.toThrow(DENIED);
+  });
+
+  test("deux créations simultanées : une seule fiche", async () => {
+    const carl = await makeUser("carl", "joueur");
+    signIn(carl);
+    const results = await Promise.allSettled([createCharacter("C1"), createCharacter("C2")]);
+    for (const r of results) if (r.status === "fulfilled") created.push(r.value);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+    expect(rejected.reason.message).toBe(DENIED);
+    expect(await prisma.character.count({ where: { userId: carl } })).toBe(1);
+  });
+
+  test("un rôle inconnu compte comme joueur", async () => {
+    const odd = await makeUser("odd", "admin");
+    signIn(odd);
+    expect((await getViewer())?.role).toBe("joueur");
+    await expect(deleteCharacter(aliceChar)).rejects.toThrow(DENIED);
+  });
+
+  test("un compte révoqué, cookie encore valide : tout est refusé", async () => {
+    const gone = await makeUser("gone", "mj");
+    signIn(gone);
+    expect((await getViewer())?.role).toBe("mj");
+    await prisma.user.delete({ where: { id: gone } });
+    expect(await getViewer()).toBeNull();
+    await expect(listCharacters()).rejects.toThrow(DENIED);
+    await expect(createNote()).rejects.toThrow(DENIED);
+  });
+
+  test("sans session, tout est refusé", async () => {
+    signIn(null);
+    expect(await getViewer()).toBeNull();
+    const calls: Array<() => Promise<unknown>> = [
+      () => listCharacters(),
+      () => getCharacter(aliceChar),
+      () => createCharacter("Intrus"),
+      () => createCharacterForm(form("Intrus")),
+      () => updateCharacter(aliceChar, { name: "Intrus" }),
+      () => deleteCharacter(aliceChar),
+      () => addItem(aliceChar, { name: "x", slots: 1, kind: "equipement" }),
+      () => updateItem(bobItem, { name: "x" }),
+      () => deleteItem(bobItem),
+      () => listNotes(),
+      () => createNote(),
+      () => updateNote("x", {}),
+      () => deleteNote("x"),
+      () => getCampaign(),
+      () => updateCampaignTitle("x"),
+      () => uploadPortrait(aliceChar, new FormData()),
+      () => uploadMjPortrait(new FormData()),
+    ];
+    for (const call of calls) await expect(call()).rejects.toThrow(DENIED);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: aliceChar } })).name).toBe("Alba");
+  });
+});
+
+function form(name: string): FormData {
+  const f = new FormData();
+  f.set("characterName", name);
+  return f;
+}

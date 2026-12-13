@@ -7,6 +7,13 @@ import { revalidatePath } from "next/cache";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+// Run as the MJ: every guard lets the call through
+vi.mock("@/lib/viewer", () => {
+  const mj = { userId: "u-mj", email: "mj@example.com", role: "mj", characterId: null };
+  const allow = async () => mj;
+  return { getViewer: allow, requireViewer: allow, requireMj: allow, requireCharacterAccess: allow, requireItemAccess: allow };
+});
+
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     character: {
