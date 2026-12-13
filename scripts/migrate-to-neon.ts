@@ -1,0 +1,229 @@
+// Copies the players' data from Supabase to Neon, then checks the copy field by field.
+// The source base is only ever read: its client is wrapped so that only findMany and count are reachable.
+//
+// Usage:
+//   npm run migrate:neon                 copy Supabase → Neon (target must be empty), upload portraits to R2, then check
+//   npm run migrate:neon -- --check      check only, nothing is written
+//   npm run db:copie-locale              copy production → local Docker base (.env), portrait URLs unchanged, then check
+//   npm run db:copie-locale -- --check   check the local copy only
+//
+// Variables (read from the environment first, then from the files below; files are parsed, not loaded into process.env):
+//   default mode : SOURCE_DATABASE_URL (default: DATABASE_URL of .env.prod-source; host must contain "supabase"),
+//                  TARGET_DATABASE_URL (Neon), R2_* (see src/lib/storage.ts; also looked up in .env.prod-source, .env.local, .env).
+//   --local      : source = DATABASE_URL of .env.prod-source, target = DATABASE_URL of .env (must be localhost).
+// --allow-local-source lifts the "supabase" check on the source, for a rehearsal between two local bases only.
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { parseEnv } from "node:util";
+import { PrismaClient, type Campaign, type Character, type Item, type Note } from "@prisma/client";
+import { uploadPortraitFile } from "../src/lib/storage";
+import { assertTargetEmpty, diffRows } from "./migrate-lib";
+
+const ROOT = path.resolve(__dirname, "..");
+const TABLES = ["Campaign", "Character", "Item", "Note"] as const;
+type Table = (typeof TABLES)[number];
+type Data = { Campaign: Campaign[]; Character: Character[]; Item: Item[]; Note: Note[] };
+const R2_KEYS = ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ENDPOINT", "R2_BUCKET", "R2_PUBLIC_URL"];
+
+const FLAGS = new Set(["--check", "--local", "--allow-local-source"]);
+const args = process.argv.slice(2);
+const checkOnly = args.includes("--check");
+const local = args.includes("--local");
+const allowLocalSource = args.includes("--allow-local-source");
+
+function readEnvFile(name: string): Record<string, string | undefined> {
+  const file = path.join(ROOT, name);
+  return existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+}
+
+// host:port/database, to compare two URLs without their credentials.
+function databaseKey(url: string): string {
+  const u = new URL(url);
+  return `${u.hostname}:${u.port || "5432"}${u.pathname}`;
+}
+
+function isLocalHost(url: string): boolean {
+  return ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
+}
+
+// Reads every row of the 4 tables. Only findMany: shared by the source and the target.
+async function readAll(client: PrismaClient): Promise<Data> {
+  const [Campaign, Character, Item, Note] = await Promise.all([
+    client.campaign.findMany({ orderBy: { id: "asc" } }),
+    client.character.findMany({ orderBy: { id: "asc" } }),
+    client.item.findMany({ orderBy: { id: "asc" } }),
+    client.note.findMany({ orderBy: { id: "asc" } }),
+  ]);
+  return { Campaign, Character, Item, Note };
+}
+
+async function countAll(client: PrismaClient): Promise<Record<Table, number>> {
+  const [Campaign, Character, Item, Note] = await Promise.all([
+    client.campaign.count(),
+    client.character.count(),
+    client.item.count(),
+    client.note.count(),
+  ]);
+  return { Campaign, Character, Item, Note };
+}
+
+// The source client stays inside this closure: the rest of the script can only read through it.
+function readOnlySource(url: string) {
+  const client = new PrismaClient({ datasourceUrl: url });
+  return {
+    readAll: () => readAll(client),
+    countAll: () => countAll(client),
+    disconnect: () => client.$disconnect(),
+  };
+}
+type Source = ReturnType<typeof readOnlySource>;
+
+function formatCounts(counts: Record<Table, number>): string {
+  return TABLES.map((t) => `${t}=${counts[t]}`).join(" ");
+}
+
+function countRows(data: Data): Record<Table, number> {
+  return { Campaign: data.Campaign.length, Character: data.Character.length, Item: data.Item.length, Note: data.Note.length };
+}
+
+function fileNameOf(url: string): string {
+  return decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+}
+
+// Downloads a portrait and uploads it to R2 under portraits/<same file name>. Returns the new URL.
+async function copyPortrait(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Portrait illisible (${res.status}) : ${fileNameOf(url)}`);
+  const blob = await res.blob();
+  const contentType = res.headers.get("content-type") || blob.type || "application/octet-stream";
+  return uploadPortraitFile(`portraits/${fileNameOf(url)}`, blob, contentType);
+}
+
+// Writes all rows in one transaction, ids and dates included (updatedAt passed explicitly so Prisma keeps it).
+async function writeAll(target: PrismaClient, data: Data, emptyFirst: boolean): Promise<void> {
+  await target.$transaction([
+    ...(emptyFirst
+      ? [target.item.deleteMany(), target.character.deleteMany(), target.note.deleteMany(), target.campaign.deleteMany()]
+      : []),
+    target.campaign.createMany({ data: data.Campaign }),
+    target.character.createMany({ data: data.Character }),
+    target.item.createMany({ data: data.Item }),
+    target.note.createMany({ data: data.Note }),
+  ]);
+}
+
+async function copy(source: Source, target: PrismaClient): Promise<void> {
+  if (local) {
+    const data = await source.readAll();
+    await writeAll(target, data, true);
+    console.log(`Copie locale écrite : ${formatCounts(countRows(data))}`);
+    return;
+  }
+  assertTargetEmpty(await countAll(target));
+  const data = await source.readAll();
+  // Portraits first: if one fails, nothing has been written to the target base yet.
+  const newUrls = new Map<string, string>();
+  const portraits = [...data.Character.map((c) => c.imageUrl), ...data.Campaign.map((c) => c.mjImageUrl)];
+  for (const url of portraits) {
+    if (url && !newUrls.has(url)) newUrls.set(url, await copyPortrait(url));
+  }
+  console.log(`Portraits copiés sur R2 : ${newUrls.size}`);
+  const swap = (url: string | null) => (url ? (newUrls.get(url) ?? url) : null);
+  await writeAll(
+    target,
+    {
+      ...data,
+      Character: data.Character.map((c) => ({ ...c, imageUrl: swap(c.imageUrl) })),
+      Campaign: data.Campaign.map((c) => ({ ...c, mjImageUrl: swap(c.mjImageUrl) })),
+    },
+    false,
+  );
+  console.log(`Copie écrite : ${formatCounts(countRows(data))}`);
+}
+
+// Each source portrait must exist in the target under the same file name and answer HTTP 200.
+async function checkPortraits(source: Data, target: Data): Promise<string[]> {
+  type Pair = { label: string; from: string | null; to: string | null };
+  const pairs: Pair[] = [
+    ...source.Character.map((c) => ({
+      label: `Character ${c.id}.imageUrl`,
+      from: c.imageUrl,
+      to: target.Character.find((t) => t.id === c.id)?.imageUrl ?? null,
+    })),
+    ...source.Campaign.map((c) => ({
+      label: `Campaign ${c.id}.mjImageUrl`,
+      from: c.mjImageUrl,
+      to: target.Campaign.find((t) => t.id === c.id)?.mjImageUrl ?? null,
+    })),
+  ];
+  const messages: string[] = [];
+  for (const { label, from, to } of pairs) {
+    if (!from && !to) continue;
+    if (!from || !to || fileNameOf(from) !== fileNameOf(to)) {
+      messages.push(`${label} : portrait différent (source ${from ? fileNameOf(from) : "aucun"}, cible ${to ? fileNameOf(to) : "aucun"})`);
+      continue;
+    }
+    const res = await fetch(to);
+    await res.body?.cancel();
+    if (res.status !== 200) messages.push(`${label} : ${fileNameOf(to)} répond ${res.status}`);
+  }
+  return messages;
+}
+
+async function check(source: Source, target: PrismaClient): Promise<number> {
+  const [from, to] = await Promise.all([source.readAll(), readAll(target)]);
+  // Default mode: portrait URLs change (Supabase → R2), so they are checked apart. --local keeps them: compare all fields.
+  const ignore = local ? [] : ["imageUrl", "mjImageUrl"];
+  const messages = TABLES.flatMap((t) => diffRows(t, from[t], to[t], ignore));
+  if (!local) messages.push(...(await checkPortraits(from, to)));
+  console.log(`Source : ${formatCounts(countRows(from))}`);
+  console.log(`Cible  : ${formatCounts(countRows(to))}`);
+  for (const message of messages) console.log(`  ${message}`);
+  console.log(messages.length <= 1 ? `${messages.length} différence` : `${messages.length} différences`);
+  return messages.length === 0 ? 0 : 1;
+}
+
+async function main(): Promise<number> {
+  for (const arg of args) if (!FLAGS.has(arg)) throw new Error(`Option inconnue : ${arg}`);
+  const prodSource = readEnvFile(".env.prod-source");
+  let sourceUrl: string | undefined;
+  let targetUrl: string | undefined;
+  if (local) {
+    if (allowLocalSource) throw new Error("--allow-local-source ne sert qu'en mode par défaut");
+    sourceUrl = prodSource.DATABASE_URL;
+    targetUrl = readEnvFile(".env").DATABASE_URL;
+    if (!sourceUrl || !targetUrl) throw new Error("DATABASE_URL manquant dans .env.prod-source ou .env");
+    if (!isLocalHost(targetUrl)) throw new Error("--local : la cible (.env) doit être sur localhost");
+  } else {
+    sourceUrl = process.env.SOURCE_DATABASE_URL ?? prodSource.SOURCE_DATABASE_URL ?? prodSource.DATABASE_URL;
+    targetUrl = process.env.TARGET_DATABASE_URL ?? prodSource.TARGET_DATABASE_URL;
+    if (!sourceUrl || !targetUrl) throw new Error("SOURCE_DATABASE_URL ou TARGET_DATABASE_URL manquant");
+    if (!allowLocalSource && !new URL(sourceUrl).hostname.includes("supabase")) {
+      throw new Error("La source doit être la base Supabase (hôte contenant « supabase »)");
+    }
+    // R2 variables for uploadPortraitFile, which reads process.env.
+    const files = [prodSource, readEnvFile(".env.local"), readEnvFile(".env")];
+    for (const key of R2_KEYS) process.env[key] ??= files.map((f) => f[key]).find(Boolean);
+  }
+  if (databaseKey(sourceUrl) === databaseKey(targetUrl)) throw new Error("La source et la cible sont la même base");
+
+  const source = readOnlySource(sourceUrl);
+  const target = new PrismaClient({ datasourceUrl: targetUrl });
+  try {
+    console.log(`Mode : ${local ? "copie locale" : "Supabase → Neon"}${checkOnly ? " (vérification seule)" : ""}`);
+    if (!checkOnly) await copy(source, target);
+    return await check(source, target);
+  } finally {
+    await Promise.all([source.disconnect(), target.$disconnect()]);
+  }
+}
+
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  },
+);
