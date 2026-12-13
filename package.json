@@ -9,13 +9,11 @@
     "start": "next start",
     "test": "vitest run",
     "mj": "tsx scripts/create-mj.ts",
-    "migrate:neon": "tsx scripts/migrate-to-neon.ts",
-    "db:copie-locale": "tsx scripts/migrate-to-neon.ts --local",
+    "db:copie-locale": "tsx scripts/copie-locale.ts",
     "comptes:locaux": "tsx scripts/comptes-locaux.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
-    "@supabase/supabase-js": "^2.110.7",
     "aws4fetch": "^1.0.20",
     "better-auth": "1.7",
     "class-variance-authority": "^0.7.1",
