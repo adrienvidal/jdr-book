@@ -180,3 +180,20 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 1. Coder le lot A (points 1, 2, 8), puis B (dés), C (livre + bestiaire), D (ordre de tour). Le début du lot A (`weaponSummary` + 2 tests) est sur `dev`, non commité.
 2. La migration du lot A efface les PV max en production : prévenir la table.
 3. Point 3 (potions/rations) : attendre une demande précise de la table.
+
+## Suite : code des lots A à D (sur `dev`, rien en ligne)
+
+### Réalisé
+- Lot A (`1cc93af`) : ligne d'armes sous chaque PJ sur la page MJ ; type en boutons et état (Intacte, Endommagée, Cassée) dans la fenêtre de l'objet ; icône d'état et dé barré sur la ligne d'inventaire ; PV max revenu comme repère (x/max ou x/?). Migration `20261213210000_item_etat_pv_max`.
+- Lot B (`d3be582`) : dé 3D du MJ (bouton rond en bas à droite). Correction par rapport à la maquette : la vue de trois-quarts passe de 28° à 16°, sinon une face voisine passait devant le résultat sur le d20. Un test le vérifie pour chaque face de chaque dé. Chiffres décoratifs atténués.
+- Lot C (`5b8c827`) : livre du MJ `/mj/livre` (Potions, Sorts, Objets, Créatures), « Donner à… ». Migration `20261213220000_book_entry`. Liens « Livre du MJ » et « Combat » dans le bandeau de la page MJ.
+- Lot D (`daee592`) : ordre de tour `/mj/combat`, gardé dans le navigateur du MJ.
+- 153 tests, `tsc` et build passent. Tout vérifié au navigateur sur `next start -p 3100`.
+- Le sélecteur « Rôle local » (local seulement) passe en bas à gauche, pour laisser la place au dé.
+
+### Reste à faire
+- Accord d'Adrien pour pousser sur `main` et appliquer les 2 migrations en production. La première efface les PV max : prévenir la table.
+- Point 3 (potions / rations) laissé de côté : demande trop vague.
+
+### Décisions
+- `/simplify` a été oublié avant les commits B et C ; passé avant le commit D, sur les trois lots.
