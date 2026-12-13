@@ -112,9 +112,11 @@ Autres points :
   3. Une invitation crée maintenant le compte avec `emailVerified` à faux. Better Auth le passe à vrai à la première connexion par code. Pas de migration. Le script `invitations` fait pareil.
 - 129 tests, `tsc` et build OK. Vérifié au navigateur à 390 px et à 1280 px, e-mail renvoyé dans la console (`MAIL_CONSOLE=1`).
 
+- Avec l'accord d'Adrien : en production, les 2 joueurs sans session sont passés à `emailVerified` faux, donc « jamais connecté ». Les 2 autres joueurs et le MJ restent vérifiés.
+- Mis en ligne : `dev` poussé, fusionné dans `main` (`248110d`), déploiement Vercel réussi. `/` 200, `/mj` redirige vers la connexion, bandeau 200.
+
 ### Reste à faire
-- Production : les 4 joueurs actuels ont `emailVerified` à vrai, donc aucun n'apparaît « jamais connecté ». Les 2 joueurs sans session devraient passer à faux (accord d'Adrien requis).
-- Pousser `dev`, fusionner dans `main` et déployer (accord d'Adrien).
+- À vérifier par Sofiane (ou Adrien) sur la page MJ : la ligne « 2 jamais connectés » et le renvoi d'invitation en vrai.
 
 ### Décisions
 - « Jamais connecté » = `emailVerified` à faux, plutôt qu'une colonne `lastLoginAt` (évite une migration) ou les sessions (supprimées à la déconnexion).
