@@ -184,6 +184,9 @@ fois, avec l'adresse d'Adrien. Pas d'écran pour donner le rôle MJ.
 - Comptes par e-mail sur le modèle de viloris-studio (choix d'Adrien).
 - Les données déjà saisies ne doivent pas se perdre (exigence d'Adrien).
 - Pas de code de secours créé par le MJ (choix d'Adrien).
+- Comptes par e-mail confirmés le 2026-12-13, de préférence à un mot de passe
+  commun suivi du choix de son personnage (avec un mot de passe MJ à part) :
+  plus simple, mais un joueur pouvait choisir le personnage d'un autre.
 - Expéditeur : contact@viloris.io, nom « Carnet Cairn » (choix d'Adrien).
 - Les cinq améliorations de la repasse utilisateur (validées par Adrien) :
   e-mail d'invitation, code dans l'objet et clavier numérique, invitation et
