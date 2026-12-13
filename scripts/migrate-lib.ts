@@ -32,6 +32,11 @@ export function diffRows(table: string, source: Row[], target: Row[], ignore: st
     const fields = new Set([...Object.keys(row), ...Object.keys(copy)]);
     for (const field of fields) {
       if (ignore.includes(field)) continue;
+      // A column the source does not have (added to the schema since) must keep its default, null, in the target.
+      if (!(field in row)) {
+        if (copy[field] !== null) messages.push(`${table} ${id}.${field} : absent de la source, cible ${show(copy[field])}`);
+        continue;
+      }
       if (!sameValue(row[field], copy[field])) {
         messages.push(`${table} ${id}.${field} : source ${show(row[field])}, cible ${show(copy[field])}`);
       }

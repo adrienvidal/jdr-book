@@ -44,6 +44,14 @@ describe("diffRows", () => {
     expect(diffRows("Character", [char()], [withoutPv], [])[0]).toContain("Character c1.pv");
   });
 
+  test("une colonne absente de la source doit rester vide dans la cible", () => {
+    // Target-only column (e.g. Character.userId added after the source schema): null is the expected default.
+    expect(diffRows("Character", [char()], [char({ userId: null })], [])).toEqual([]);
+    const messages = diffRows("Character", [char()], [char({ userId: "u1" })], []);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("Character c1.userId");
+  });
+
   test("diffRows ignore les champs demandés", () => {
     expect(diffRows("Character", [char()], [char({ imageUrl: "https://r2.example/portraits/coltar.png" })], ["imageUrl"])).toEqual([]);
   });
