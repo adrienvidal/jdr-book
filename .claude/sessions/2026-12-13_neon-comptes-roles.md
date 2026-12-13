@@ -132,8 +132,10 @@ Autres points :
   3. Page « Réglages de la table » : joueurs jamais connectés en tête, formulaire d'invitation sous la liste. 404 pour un joueur, comme `/mj`.
 - 129 tests, `tsc`, build OK. Vérifié au navigateur en 1280 px (roue, infobulle, page, renvoi) et en 390 px (pas de débordement). Un joueur reçoit bien un 404.
 
+- Mis en ligne avec l'accord d'Adrien : `main` `e4eaebb`, déploiement Vercel réussi. `/` 200, `/mj` et `/mj/reglages` redirigent vers la connexion sans session.
+
 ### Reste à faire
-- Mettre en ligne `e21231a` (accord d'Adrien).
+- Sofiane : voir la roue avec le point (2 joueurs jamais connectés en production) et renvoyer les invitations si besoin.
 
 ### Décisions
 - Les gestes rares du MJ vont sur `/mj/reglages`, derrière la roue. La page MJ ne garde que le jeu.
