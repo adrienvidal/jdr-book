@@ -8,7 +8,7 @@ vi.mock("@/lib/mail", () => ({ sendMail: vi.fn(async () => {}) }));
 import { prisma } from "@/lib/prisma";
 import { sendMail } from "@/lib/mail";
 import { cleanUsers, makeUser, signIn } from "@/test/viewer-session";
-import { assignCharacter, invitePlayer, listPlayers, revokePlayer, setPlayerSheet } from "@/app/actions/players";
+import { assignCharacter, invitePlayer, listPlayers, resendInvitation, revokePlayer, setPlayerSheet } from "@/app/actions/players";
 
 const DENIED = "Accès refusé";
 const RUN = `p10-${Date.now()}`;
@@ -51,7 +51,8 @@ describe("gestion des joueurs", () => {
     expect(res).toEqual({ emailSent: true });
     const user = await prisma.user.findUniqueOrThrow({ where: { email: mail("a") } });
     expect(user.role).toBe("joueur");
-    expect(user.emailVerified).toBe(true);
+    // Not verified until the first sign-in with a code: the MJ sees « Jamais connecté »
+    expect(user.emailVerified).toBe(false);
     expect((await prisma.character.findUniqueOrThrow({ where: { id: c } })).userId).toBe(user.id);
     expect(sendMailMock).toHaveBeenCalledTimes(1);
     const [to, m] = sendMailMock.mock.calls[0];
@@ -153,6 +154,31 @@ describe("gestion des joueurs", () => {
     await assignCharacter(c, null);
   });
 
+  test("listPlayers dit si le joueur s'est déjà connecté", async () => {
+    await invitePlayer(mail("new"), null);
+    const fresh = await prisma.user.findUniqueOrThrow({ where: { email: mail("new") } });
+    expect((await listPlayers()).find((p) => p.id === fresh.id)?.joined).toBe(false);
+    // What Better Auth does on the first sign-in with a code
+    await prisma.user.update({ where: { id: fresh.id }, data: { emailVerified: true } });
+    expect((await listPlayers()).find((p) => p.id === fresh.id)?.joined).toBe(true);
+  });
+
+  test("renvoyer l'invitation envoie le même e-mail, avec la fiche du jour", async () => {
+    const c = await makeCharacter("Renv");
+    await invitePlayer(mail("renv"), null);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: mail("renv") } });
+    await assignCharacter(c, user.id);
+    sendMailMock.mockClear();
+    expect(await resendInvitation(user.id)).toEqual({ emailSent: true });
+    const [to, m] = sendMailMock.mock.calls[0];
+    expect(to).toBe(mail("renv"));
+    expect(m.subject).toBe("Tu es invité sur Cairn JDR");
+    expect(m.text).toContain("Ta fiche : Renv");
+    sendMailMock.mockRejectedValueOnce(new Error("smtp"));
+    expect(await resendInvitation(user.id)).toEqual({ emailSent: false });
+    await expect(resendInvitation(mj)).rejects.toThrow(DENIED);
+  });
+
   test("retirer un joueur garde sa fiche", async () => {
     const c = await makeCharacter("Rev");
     await invitePlayer(mail("rev"), c);
@@ -172,6 +198,7 @@ describe("gestion des joueurs", () => {
     await expect(assignCharacter("x", null)).rejects.toThrow(DENIED);
     await expect(setPlayerSheet(joueur, null)).rejects.toThrow(DENIED);
     await expect(revokePlayer(mj)).rejects.toThrow(DENIED);
+    await expect(resendInvitation(joueur)).rejects.toThrow(DENIED);
     expect(sendMailMock).not.toHaveBeenCalled();
   });
 });
