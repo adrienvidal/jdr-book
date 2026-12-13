@@ -112,10 +112,28 @@ Autres points :
   3. Une invitation crée maintenant le compte avec `emailVerified` à faux. Better Auth le passe à vrai à la première connexion par code. Pas de migration. Le script `invitations` fait pareil.
 - 129 tests, `tsc` et build OK. Vérifié au navigateur à 390 px et à 1280 px, e-mail renvoyé dans la console (`MAIL_CONSOLE=1`).
 
+- Avec l'accord d'Adrien : en production, les 2 joueurs sans session sont passés à `emailVerified` faux, donc « jamais connecté ». Les 2 autres joueurs et le MJ restent vérifiés.
+- Mis en ligne : `dev` poussé, fusionné dans `main` (`248110d`), déploiement Vercel réussi. `/` 200, `/mj` redirige vers la connexion, bandeau 200.
+
 ### Reste à faire
-- Production : les 4 joueurs actuels ont `emailVerified` à vrai, donc aucun n'apparaît « jamais connecté ». Les 2 joueurs sans session devraient passer à faux (accord d'Adrien requis).
-- Pousser `dev`, fusionner dans `main` et déployer (accord d'Adrien).
+- À vérifier par Sofiane (ou Adrien) sur la page MJ : la ligne « 2 jamais connectés » et le renvoi d'invitation en vrai.
 
 ### Décisions
 - « Jamais connecté » = `emailVerified` à faux, plutôt qu'une colonne `lastLoginAt` (évite une migration) ou les sessions (supprimées à la déconnexion).
 - Vérifier en local sur `next start -p 3100` demande `BETTER_AUTH_URL=http://localhost:3100` (sinon « Invalid origin ») et `MAIL_CONSOLE=1` (sinon l'e-mail part pour de vrai).
+
+## Suite : page « Réglages de la table » (soir)
+
+### Réalisé
+- Adrien trouvait la section repliée encore trop visible pour un geste d'une fois par campagne. Nouvelles maquettes D, E, F sur le même canevas (page « Réglages de la table »), repasse utilisateur, puis canevas refait en priorité ordinateur : **le MJ joue sur son ordinateur**. **D validé par Adrien.**
+- Codé sur `dev` (commit `e21231a`, non poussé) :
+  1. La section Joueurs quitte `/mj`. Une roue dentée en haut à droite du bandeau mène à `/mj/reglages`.
+  2. Un point rouille sur la roue signale un joueur jamais connecté ; au survol, l'infobulle « Réglages de la table · N joueur(s) jamais connecté(s) ».
+  3. Page « Réglages de la table » : joueurs jamais connectés en tête, formulaire d'invitation sous la liste. 404 pour un joueur, comme `/mj`.
+- 129 tests, `tsc`, build OK. Vérifié au navigateur en 1280 px (roue, infobulle, page, renvoi) et en 390 px (pas de débordement). Un joueur reçoit bien un 404.
+
+### Reste à faire
+- Mettre en ligne `e21231a` (accord d'Adrien).
+
+### Décisions
+- Les gestes rares du MJ vont sur `/mj/reglages`, derrière la roue. La page MJ ne garde que le jeu.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, Shield } from "lucide-react";
+import { ArrowLeft, Settings, Shield } from "lucide-react";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
@@ -13,7 +13,6 @@ import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { ANIMATED_MJ_PORTRAITS } from "@/lib/animated-portraits";
 import { MjNotes } from "@/components/MjNotes";
 import { MjTitleInput } from "@/components/MjTitleInput";
-import { PlayersPanel } from "@/components/PlayersPanel";
 import { isMj } from "@/lib/permissions";
 import { getViewer } from "@/lib/viewer";
 import { PortraitUpload } from "@/components/PortraitUpload";
@@ -41,6 +40,11 @@ export default async function MjPage() {
   const nbCharacters = characters.length;
   const nbNotes = notes.length;
   const nbExhausted = characters.filter((c) => c.epuise).length;
+  const nbWaiting = players.filter((p) => !p.joined).length;
+  const settingsLabel =
+    nbWaiting > 0
+      ? `Réglages de la table · ${nbWaiting} joueur${nbWaiting > 1 ? "s" : ""} jamais connecté${nbWaiting > 1 ? "s" : ""}`
+      : "Réglages de la table";
 
   return (
     <main className="mx-auto min-h-screen max-w-5xl px-4 pb-10 sm:px-6">
@@ -79,8 +83,8 @@ export default async function MjPage() {
         )}
 
         {/* Barre du haut : Accueil */}
-        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 to-transparent">
-          <div className="mx-auto flex max-w-5xl items-center px-4 py-3 sm:px-6">
+        <div className="absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/55 to-transparent">
+          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
             <Button
               asChild
               variant="ghost"
@@ -91,6 +95,23 @@ export default async function MjPage() {
                 <ArrowLeft /> Accueil
               </Link>
             </Button>
+            {/* Rare gestures (players, invitations) live on their own page; the dot says when one is due */}
+            <Link
+              href="/mj/reglages"
+              aria-label={settingsLabel}
+              className="group relative flex size-11 items-center justify-center rounded-full bg-ink/55 text-parch outline-none backdrop-blur-sm transition-colors hover:bg-ink/75 focus-visible:ring-3 focus-visible:ring-parch/60"
+            >
+              <Settings className="size-5" />
+              {nbWaiting > 0 && (
+                <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#d0634b] ring-2 ring-ink" />
+              )}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute right-0 top-full z-10 mt-2 hidden whitespace-nowrap rounded-md bg-ink px-3 py-1.5 text-sm text-parch shadow-lg group-hover:block group-focus-visible:block"
+              >
+                {settingsLabel}
+              </span>
+            </Link>
           </div>
         </div>
 
@@ -243,11 +264,6 @@ export default async function MjPage() {
           </>
         )}
       </section>
-
-        <PlayersPanel
-          players={players}
-          sheets={characters.map((c) => ({ id: c.id, name: c.name, userId: c.userId }))}
-        />
 
         <MjNotes notes={notes} />
       </div>
