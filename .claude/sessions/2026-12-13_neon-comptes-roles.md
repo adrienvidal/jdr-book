@@ -44,9 +44,14 @@
   4. Neon `main` : même migration, même compte MJ.
   5. `dev` fusionné dans `main` (`1c624f3`), déployé (`dpl_7hMpReGVJyQLodovtLiRfrMSnogS`). Site 200, pages privées vers la connexion, code envoyé et reçu depuis la production.
   6. Comptages production après coup : Campaign=1 Character=4 Item=45 Note=3 User=1.
+- Adrien confirme : tout fonctionne en production.
+- **Renommage en « Cairn JDR »** (commit `cac1f4b`, sur `dev`, non déployé) : expéditeur, objets et textes des e-mails, titre du site, nom d'appli, cartes de partage, titre de la modale de connexion. Le logo « Cairn » et la ligne « Carnet de campagne » des pages restent (visuel, à trancher par Adrien).
+- **Rôles en local** (commit `dd21b43`, sur `dev`) : `npm run comptes:locaux` crée `mj@local.test` et un compte `<fiche>@local.test` par fiche, dans la base locale seulement. Une barre « Rôle local » en bas à gauche de chaque page bascule de compte sans code. Elle n'existe que hors Vercel et sur une base localhost (`isLocalDev`). Vérifié au navigateur (390 px) : MJ, puis joueur Lotus (page MJ en 404, autre fiche en lecture seule sans Notes). 121 tests.
+- **Modèles d'e-mails** : canevas de design avec 3 styles (Parchemin, Sobre, Fiche de jeu), chacun pour le code et l'invitation : https://claude.ai/artifact/8jUQBbxAjKrqqkcwUbn216. En attente du choix d'Adrien.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
+0. **Choix d'Adrien sur les modèles d'e-mails**, puis coder le style retenu dans `src/lib/emails.ts`, et déployer avec le renommage (pousser `dev`, fusionner dans `main`).
 1. **Adrien se connecte en production** (contact@viloris.io) et invite les 4 joueurs depuis la page MJ, section Joueurs : une adresse `contact+<prénom>@viloris.io` par fiche, en attendant les vraies adresses.
 2. **Régénérer `SMTP_PASS`** si ce n'est pas fait (code collé dans la conversation), dans Vercel Production et Preview, puis redéployer.
 3. **Après une soirée de jeu sans souci** : retirer `APP_PASSWORD` et `AUTH_SECRET` de Vercel, et la mémoire « APP_PASSWORD reste slip ». Retour arrière d'ici là : Instant Rollback vers `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (lot 1 sur Neon, Next 16.5.1).
