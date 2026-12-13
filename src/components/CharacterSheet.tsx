@@ -1,4 +1,6 @@
 "use client";
+import { Checkbox as CheckboxPrimitive } from "radix-ui";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -350,19 +352,13 @@ function HistoireDuPersonnage({
   fields: [string, string, string][];
   onSave: (field: string, value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-input px-3 font-cairn text-lg transition-colors hover:border-primary/50"
-      >
+    <Collapsible>
+      <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-input px-3 font-cairn text-lg transition-colors hover:border-primary/50">
         Histoire du personnage
-        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
         <div className="space-y-3 px-1 pt-3">
           {fields.map(([label, field, value]) => (
             <div key={field} className="space-y-1">
@@ -379,8 +375,8 @@ function HistoireDuPersonnage({
             </div>
           ))}
         </div>
-      )}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -660,11 +656,9 @@ export function CharacterSheet({
           )
         ) : (
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={epuise}
-            onClick={toggleEpuise}
+          <CheckboxPrimitive.Root
+            checked={epuise}
+            onCheckedChange={toggleEpuise}
             className={cn(
               "flex min-h-11 w-full items-center gap-2.5 rounded-lg border px-3 font-cairn text-base transition-colors sm:w-auto",
               epuise
@@ -675,14 +669,14 @@ export function CharacterSheet({
             <span
               className={cn(
                 "grid size-5 place-items-center rounded border text-xs",
-                epuise ? "border-destructive text-destructive" : "border-input text-transparent",
+                epuise ? "border-destructive text-destructive" : "border-input",
               )}
               aria-hidden
             >
-              ✓
+              <CheckboxPrimitive.Indicator>✓</CheckboxPrimitive.Indicator>
             </span>
             Épuisé·e
-          </button>
+          </CheckboxPrimitive.Root>
         </div>
         )}
 

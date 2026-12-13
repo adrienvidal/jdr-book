@@ -23,6 +23,8 @@ import { useEffect, useRef, useState } from "react";
 import { useFieldSave } from "@/lib/use-field-save";
 import { cn } from "@/lib/utils";
 import { ETAT_LABEL, EtatDot, EtatGlyph } from "@/components/EtatIcon";
+import { ChoiceGroup, ChoiceItem } from "@/components/ui/choice-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +43,10 @@ import {
 
 // Pas de « potion » ici : une potion a son encart et ne prend aucune ligne.
 const KINDS = ["arme", "armure", "equipement", "grimoire", "ration"];
+// Radix needs a non-empty value for "no die" and "intact"
+const AUCUN = "aucun";
+const INTACTE = "intacte";
+
 const KIND_LABEL: Record<string, string> = {
   arme: "Arme",
   armure: "Armure",
@@ -64,15 +70,6 @@ const ENCOMBREMENT = [
   { value: 2, label: "Encombrant — 2 lignes" },
 ];
 
-const selectCls =
-  "h-9 rounded-md border border-input bg-transparent px-2 text-sm shadow-xs outline-none " +
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
-
-// Sur une ligne d'inventaire, la place est comptée : à 390 px, les flèches
-// natives des deux selects laissaient 40 px au nom de l'objet, qui s'affichait
-// « Hach ». On les retire — l'en-tête de colonne (« Dé », « Empl. ») dit déjà ce
-// que porte le contrôle, et la bordure dit que c'en est un.
-const selectCompactCls = selectCls + " cursor-pointer appearance-none text-center";
 
 function DeleteItemButton({ item }: { item: Item }) {
   const hasContent = item.name.trim() !== "" || item.description.trim() !== "";
@@ -253,23 +250,13 @@ function ItemDialog({
           <span id="edit-type" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Type
           </span>
-          <div role="radiogroup" aria-labelledby="edit-type" className="flex flex-wrap gap-1.5">
+          <ChoiceGroup value={kind} onValueChange={pickKind} aria-labelledby="edit-type" className="flex flex-wrap gap-1.5">
             {KINDS.map((kd) => (
-              <button
-                key={kd}
-                type="button"
-                role="radio"
-                aria-checked={kind === kd}
-                onClick={() => pickKind(kd)}
-                className={cn(
-                  "h-11 rounded-full border px-3.5 text-sm transition-colors",
-                  kind === kd ? "border-primary bg-primary text-primary-foreground" : "border-input hover:bg-accent",
-                )}
-              >
+              <ChoiceItem key={kd} value={kd} className="rounded-full px-3.5">
                 {KIND_LABEL[kd]}
-              </button>
+              </ChoiceItem>
             ))}
-          </div>
+          </ChoiceGroup>
         </div>
 
         {hasEtat(kind) && (
@@ -277,27 +264,27 @@ function ItemDialog({
             <span id="edit-etat" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
               État
             </span>
-            <div role="radiogroup" aria-labelledby="edit-etat" className="grid grid-cols-[1fr_1.4fr_1fr] gap-1.5">
+            <ChoiceGroup
+              value={etat || INTACTE}
+              onValueChange={(v) => pickEtat(v === INTACTE ? "" : v)}
+              aria-labelledby="edit-etat"
+              className="grid grid-cols-[1fr_1.4fr_1fr] gap-1.5"
+            >
               {ETATS.map((e) => (
-                <button
-                  key={e || "intacte"}
-                  type="button"
-                  role="radio"
-                  aria-checked={etat === e}
-                  onClick={() => pickEtat(e)}
+                <ChoiceItem
+                  key={e || INTACTE}
+                  value={e || INTACTE}
                   className={cn(
-                    "flex h-11 items-center justify-center gap-1 rounded-lg border px-1 text-[0.8rem] transition-colors",
-                    etat !== e && "border-input hover:bg-accent",
-                    etat === e && e === "" && "border-transparent bg-[#4c5a3c] text-primary-foreground",
-                    etat === e && e === "endommagee" && "border-transparent bg-[#9a6a17] text-[#fff8ea]",
-                    etat === e && e === "cassee" && "border-primary bg-primary text-primary-foreground",
+                    "flex items-center justify-center gap-1 px-1 text-[0.8rem]",
+                    e === "" && "data-[state=checked]:border-transparent data-[state=checked]:bg-[#4c5a3c]",
+                    e === "endommagee" && "data-[state=checked]:border-transparent data-[state=checked]:bg-[#9a6a17] data-[state=checked]:text-[#fff8ea]",
                   )}
                 >
                   <EtatGlyph etat={e} className="size-3.5" />
                   {ETAT_LABEL[e] ?? "Intacte"}
-                </button>
+                </ChoiceItem>
               ))}
-            </div>
+            </ChoiceGroup>
           </div>
         )}
 
@@ -322,29 +309,24 @@ function ItemDialog({
         {arme && (
         <>
         <div className="space-y-1.5">
-          <span className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+          <span id="edit-de" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Dé d&apos;attaque
           </span>
-          <div className="flex gap-1.5">
-            {["", ...DES].map((d) => (
-              <button
-                key={d || "aucun"}
-                type="button"
-                aria-pressed={de === d}
-                onClick={() =>
-                  save(k("degats"), d, () => updateItem(item.id, { degats: d || null }))
-                }
-                className={cn(
-                  "h-11 flex-1 rounded-lg border text-sm transition-colors",
-                  de === d
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input hover:bg-accent",
-                )}
-              >
-                {d || "—"}
-              </button>
+          <ChoiceGroup
+            value={de || AUCUN}
+            onValueChange={(v) => {
+              const d = v === AUCUN ? "" : v;
+              save(k("degats"), d, () => updateItem(item.id, { degats: d || null }));
+            }}
+            aria-labelledby="edit-de"
+            className="flex gap-1.5"
+          >
+            {[AUCUN, ...DES].map((d) => (
+              <ChoiceItem key={d} value={d} aria-label={d === AUCUN ? "Aucun dé" : d} className="flex-1">
+                {d === AUCUN ? "—" : d}
+              </ChoiceItem>
             ))}
-          </div>
+          </ChoiceGroup>
         </div>
 
         <Counter
@@ -363,22 +345,21 @@ function ItemDialog({
           <Label htmlFor="edit-enc" className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
             Encombrement
           </Label>
-          <select
-            id="edit-enc"
-            defaultValue={item.slots}
-            onChange={(e) =>
-              save(k("slots"), Number(e.target.value), () =>
-                updateItem(item.id, { slots: Number(e.target.value) }),
-              )
-            }
-            className={cn(selectCls, "h-11 w-full")}
+          <Select
+            defaultValue={String(item.slots)}
+            onValueChange={(v) => save(k("slots"), Number(v), () => updateItem(item.id, { slots: Number(v) }))}
           >
-            {ENCOMBREMENT.map((e) => (
-              <option key={e.value} value={e.value}>
-                {e.label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="edit-enc" className="h-11 w-full text-base">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ENCOMBREMENT.map((e) => (
+                <SelectItem key={e.value} value={String(e.value)}>
+                  {e.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="border-t border-line/70 pt-3">
@@ -454,22 +435,25 @@ function PettyLine({ item, save }: { item: Item; save: ReturnType<typeof useFiel
           className="h-8 min-w-0 border-0 bg-transparent px-1 text-sm text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:text-foreground sm:h-9 sm:flex-[3]"
         />
       </div>
-      <select
-        defaultValue={item.slots}
-        onChange={(e) =>
-          save(k("slots"), Number(e.target.value), () =>
-            updateItem(item.id, { slots: Number(e.target.value) }),
-          )
-        }
-        aria-label={`Encombrement de ${item.name || "l'objet"}`}
-        className={cn(selectCompactCls, "w-9 shrink-0 px-0")}
+      <Select
+        defaultValue={String(item.slots)}
+        onValueChange={(v) => save(k("slots"), Number(v), () => updateItem(item.id, { slots: Number(v) }))}
       >
-        {ENCOMBREMENT.map((e) => (
-          <option key={e.value} value={e.value}>
-            {e.value}
-          </option>
-        ))}
-      </select>
+        {/* Space is short on a phone line: the digit alone, no arrow (the column header says what it is) */}
+        <SelectTrigger
+          aria-label={`Encombrement de ${item.name || "l'objet"}`}
+          className="h-9 w-9 shrink-0 justify-center px-0 [&>svg]:hidden"
+        >
+          <SelectValue>{item.slots}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {ENCOMBREMENT.map((e) => (
+            <SelectItem key={e.value} value={String(e.value)}>
+              {e.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       <DeleteItemButton item={item} />
     </>
   );
@@ -493,6 +477,9 @@ function PettyLineReadOnly({ item }: { item: Item }) {
 }
 
 function AddItemForm({ characterId, disabled }: { characterId: string; disabled: boolean }) {
+  // Controlled: a form reset does not reach a Radix select
+  const [slots, setSlots] = useState("1");
+  const [kind, setKind] = useState("equipement");
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -500,14 +487,16 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
     const name = String(data.get("itemName") ?? "").trim();
     if (!name) return;
     // « Rations » saisi sans changer le type : on l'aurait laissé sans compteur.
-    const kind = isRationName(name) ? "ration" : String(data.get("kind") ?? "equipement");
+    const k = isRationName(name) ? "ration" : kind;
     await addItem(characterId, {
       name,
-      slots: Number(data.get("slots") ?? 1),
-      kind,
-      ...(kind === "ration" ? { uses: RATION_REPAS } : {}),
+      slots: Number(slots),
+      kind: k,
+      ...(k === "ration" ? { uses: RATION_REPAS } : {}),
     });
     form.reset();
+    setSlots("1");
+    setKind("equipement");
   }
 
   return (
@@ -523,20 +512,30 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
           « 1 lign » ; à 320, deux sur un rang le tronquaient encore. Ils
           s'empilent donc sous 640 px. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <select name="slots" defaultValue={1} aria-label="Encombrement" className={cn(selectCls, "h-11 min-w-0")}>
-          {ENCOMBREMENT.map((e) => (
-            <option key={e.value} value={e.value}>
-              {e.label}
-            </option>
-          ))}
-        </select>
-        <select name="kind" defaultValue="equipement" aria-label="Type" className={cn(selectCls, "h-11 min-w-0")}>
-          {KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {kind}
-            </option>
-          ))}
-        </select>
+        <Select value={slots} onValueChange={setSlots}>
+          <SelectTrigger aria-label="Encombrement" className="h-11 w-full min-w-0 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ENCOMBREMENT.map((e) => (
+              <SelectItem key={e.value} value={String(e.value)}>
+                {e.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={kind} onValueChange={setKind}>
+          <SelectTrigger aria-label="Type" className="h-11 w-full min-w-0 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {KINDS.map((kd) => (
+              <SelectItem key={kd} value={kd}>
+                {KIND_LABEL[kd]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <Button type="submit" size="lg" className="h-11 w-full sm:w-auto" disabled={disabled}>
         <Plus /> Ajouter

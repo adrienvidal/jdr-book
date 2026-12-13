@@ -10,6 +10,7 @@ import { uploadMjPortrait } from "@/app/actions/upload";
 import { totalPotions, totalRepas, usedSlots, weaponSummary, type WeaponSummary } from "@/lib/inventory";
 import { EtatBadge } from "@/components/EtatIcon";
 import { DiceRoller } from "@/components/DiceRoller";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import { AnimatedPortrait } from "@/components/AnimatedPortrait";
@@ -115,22 +116,23 @@ export default async function MjPage() {
               <span className="sr-only sm:hidden">Combat</span>
             </Link>
             {/* Rare gestures (players, invitations) live on their own page; the dot says when one is due */}
-            <Link
-              href="/mj/reglages"
-              aria-label={settingsLabel}
-              className="group relative flex size-11 items-center justify-center rounded-full bg-ink/55 text-parch outline-none backdrop-blur-sm transition-colors hover:bg-ink/75 focus-visible:ring-3 focus-visible:ring-parch/60"
-            >
-              <Settings className="size-5" />
-              {nbWaiting > 0 && (
-                <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#d0634b] ring-2 ring-ink" />
-              )}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute right-0 top-full z-10 mt-2 hidden whitespace-nowrap rounded-md bg-ink px-3 py-1.5 text-sm text-parch shadow-lg group-hover:block group-focus-visible:block"
-              >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Link
+                  href="/mj/reglages"
+                  aria-label={settingsLabel}
+                  className="relative flex size-11 items-center justify-center rounded-full bg-ink/55 text-parch outline-none backdrop-blur-sm transition-colors hover:bg-ink/75 focus-visible:ring-3 focus-visible:ring-parch/60"
+                >
+                  <Settings className="size-5" />
+                  {nbWaiting > 0 && (
+                    <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#d0634b] ring-2 ring-ink" />
+                  )}
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end">
                 {settingsLabel}
-              </span>
-            </Link>
+              </TooltipContent>
+            </Tooltip>
             </div>
           </div>
         </div>
@@ -247,7 +249,7 @@ export default async function MjPage() {
                     {armes.length > 0 && (
                       <tr className={cn("border-b border-line/60 last:border-0", c.epuise && "bg-destructive/5")}>
                         <td colSpan={11} className="pt-0 pb-2.5 !pl-16">
-                          <Armes armes={armes} />
+                          <Armes armes={armes} compact />
                         </td>
                       </tr>
                     )}
@@ -339,13 +341,19 @@ function PvSur({ pv, max }: { pv: number; max: number | null }) {
   );
 }
 
-/** The weapons of a character, one line: name, attack die, state. A weapon without a die shows its name alone. */
-function Armes({ armes }: { armes: WeaponSummary[] }) {
+// Past this length a name may be cut on the table: the full name shows on hover
+const LONG_NAME = 22;
+
+/**
+ * The weapons of a character, one line: name, attack die, state. A weapon without a die shows its name alone.
+ * `compact` (desktop table): a long name is cut so the die stays next to it. On a phone card it wraps instead.
+ */
+function Armes({ armes, compact = false }: { armes: WeaponSummary[]; compact?: boolean }) {
   return (
     <ul aria-label="Armes" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-6">
       {armes.map((w, i) => (
-        <li key={i} className="inline-flex items-center gap-1.5">
-          <span>{w.name || "Sans nom"}</span>
+        <li key={i} className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+          <ArmeNom name={w.name || "Sans nom"} compact={compact} />
           {w.attaque && (
             <span className={cn("font-semibold tabular-nums", w.etat === "cassee" && "font-normal text-muted-foreground line-through")}>
               {w.attaque}
@@ -356,5 +364,17 @@ function Armes({ armes }: { armes: WeaponSummary[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function ArmeNom({ name, compact }: { name: string; compact: boolean }) {
+  if (!compact) return <span className="min-w-0 break-words">{name}</span>;
+  const cut = <span className="max-w-[12rem] min-w-0 truncate">{name}</span>;
+  if (name.length <= LONG_NAME) return cut;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{cut}</TooltipTrigger>
+      <TooltipContent>{name}</TooltipContent>
+    </Tooltip>
   );
 }

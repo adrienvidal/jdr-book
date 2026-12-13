@@ -8,6 +8,7 @@ import { combatPcs } from "@/app/actions/combat";
 import { openDice } from "@/components/DiceRoller";
 import { addCreatures, type Creature, type Fight, hurt, isOut, move, newFight, next, parseAttacks, type Pc, remove, syncPcs } from "@/lib/combat";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const KEY = "jdr-combat";
@@ -88,7 +89,7 @@ export function CombatView({ pcs, creatures, ajout }: { pcs: Pc[]; creatures: Bo
             {current && (
               <>
                 {" · au tour de "}
-                <strong className="font-semibold text-foreground">{current.name}</strong>
+                <strong className="font-semibold break-words text-foreground">{current.name}</strong>
               </>
             )}
           </p>
@@ -127,7 +128,9 @@ export function CombatView({ pcs, creatures, ajout }: { pcs: Pc[]; creatures: Bo
                 </span>
                 <span className="w-5 text-right text-sm tabular-nums text-muted-foreground">{i + 1}</span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block font-medium", out && "line-through")}>{c.name}</span>
+                  <span title={c.name} className={cn("block truncate font-medium", out && "line-through")}>
+                    {c.name}
+                  </span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                     {c.pc ? "PJ" : out ? "Hors combat" : null}
                     {!c.pc &&
@@ -184,14 +187,19 @@ export function CombatView({ pcs, creatures, ajout }: { pcs: Pc[]; creatures: Bo
               <label htmlFor="cb-crea" className="block text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
                 Du bestiaire
               </label>
-              <select id="cb-crea" value={pick} onChange={(e) => setPick(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-background px-2">
-                {creatures.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                    {c.pv != null ? ` · ${c.pv} PV` : ""}
-                  </option>
-                ))}
-              </select>
+              <Select value={pick} onValueChange={setPick}>
+                <SelectTrigger id="cb-crea" className="h-11 w-full min-w-0 text-base">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-w-80">
+                  {creatures.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                      {c.pv != null ? ` · ${c.pv} PV` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <div className="flex items-center justify-between">
                 <span className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">Combien</span>
                 <span className="flex items-center gap-2">
@@ -205,7 +213,9 @@ export function CombatView({ pcs, creatures, ajout }: { pcs: Pc[]; creatures: Bo
                 </span>
               </div>
               <Button type="button" className="w-full" disabled={!chosen} onClick={() => chosen && update((f) => addCreatures(f, chosen, qty))}>
-                Ajouter {qty} × {chosen?.name}
+                <span className="truncate">
+                  Ajouter {qty} × {chosen?.name}
+                </span>
               </Button>
             </>
           )}

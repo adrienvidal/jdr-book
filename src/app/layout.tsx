@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Pirata_One, EB_Garamond } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DevRoleBar } from "@/components/DevRoleBar";
 import { findSiteUrl } from "@/lib/site-url";
 
@@ -69,7 +70,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${cairnDisplay.variable} ${cairnBody.variable} h-full`}>
       <body className="min-h-full" suppressHydrationWarning>
-        {children}
+        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
         <Toaster />
         <DevRoleBar />
       </body>

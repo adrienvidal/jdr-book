@@ -1,11 +1,13 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
+import { Tabs } from "radix-ui";
 import { toast } from "sonner";
 import { createBookEntry, deleteBookEntry, giveBookEntry, updateBookEntry, type BookInput } from "@/app/actions/book";
 import { BOOK_CATEGORIES, CATEGORY_LABEL, type BookCategory } from "@/lib/book";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,7 +62,6 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
   const [selId, setSelId] = useState<string | null>(null);
   // "new" or the id being edited; null = reading
   const [editing, setEditing] = useState<string | null>(null);
-  const [giveOpen, setGiveOpen] = useState(false);
   const [pending, start] = useTransition();
 
   const list = useMemo(() => {
@@ -75,12 +76,10 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
     setTab(c);
     setSelId(null);
     setEditing(null);
-    setGiveOpen(false);
   }
 
   function give(characterId: string) {
     if (!cur) return;
-    setGiveOpen(false);
     start(async () => {
       const r = await giveBookEntry(cur.id, characterId);
       if (r.ok) toast.success(r.message);
@@ -120,28 +119,23 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
         </Button>
       </div>
 
-      <div role="tablist" aria-label="Catégories" className="flex flex-wrap gap-1.5 border-b border-line pb-2">
+      <Tabs.Root value={tab} onValueChange={(v) => pickTab(v as BookCategory)} className="space-y-5">
+      <Tabs.List aria-label="Catégories" className="flex flex-wrap gap-1.5 border-b border-line pb-2">
         {BOOK_CATEGORIES.map((c) => (
-          <button
+          <Tabs.Trigger
             key={c}
-            type="button"
-            role="tab"
-            aria-selected={tab === c}
-            onClick={() => pickTab(c)}
-            className={cn(
-              "flex h-10 items-center gap-2 rounded-full px-4 text-[0.95rem] transition-colors",
-              tab === c ? "bg-primary text-primary-foreground" : "hover:bg-accent",
-            )}
+            value={c}
+            className="group flex h-10 items-center gap-2 rounded-full px-4 text-[0.95rem] transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
           >
             {CATEGORY_LABEL[c]}
-            <span className={cn("text-sm tabular-nums", tab === c ? "opacity-80" : "text-muted-foreground")}>
+            <span className="text-sm tabular-nums text-muted-foreground group-data-[state=active]:text-primary-foreground/80">
               {entries.filter((e) => e.category === c).length}
             </span>
-          </button>
+          </Tabs.Trigger>
         ))}
-      </div>
+      </Tabs.List>
 
-      <div className="grid gap-5 md:grid-cols-[17rem_1fr]">
+      <Tabs.Content value={tab} className="grid gap-5 outline-none md:grid-cols-[17rem_1fr]">
         <div className="space-y-2">
           <Label htmlFor="livre-cherche" className="sr-only">
             Chercher
@@ -160,15 +154,14 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
                     onClick={() => {
                       setSelId(e.id);
                       setEditing(null);
-                      setGiveOpen(false);
-                    }}
+                                      }}
                     aria-current={cur?.id === e.id && !editing}
                     className={cn(
                       "flex w-full flex-col items-start px-3 py-2 text-left transition-colors hover:bg-accent",
                       cur?.id === e.id && !editing && "bg-primary/10",
                     )}
                   >
-                    <span className="font-medium">{e.name}</span>
+                    <span className="line-clamp-2 font-medium break-words">{e.name}</span>
                     {hint(e) && <span className="line-clamp-1 text-sm text-muted-foreground">{hint(e)}</span>}
                   </button>
                 </li>
@@ -190,11 +183,11 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
         ) : cur ? (
           <article className="space-y-4 rounded-xl border border-line bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className={smallLabel}>{SINGULAR[cur.category as BookCategory]}</p>
-                <h2 className="font-cairn text-3xl leading-tight">{cur.name}</h2>
+                <h2 className="font-cairn text-3xl leading-tight break-words">{cur.name}</h2>
               </div>
-              <div className="relative flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" onClick={() => setEditing(cur.id)}>
                   Modifier
                 </Button>
@@ -203,18 +196,22 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
                     <Link href={`/mj/combat?ajout=${cur.id}`}>Ajouter au combat</Link>
                   </Button>
                 ) : (
-                  <Button type="button" onClick={() => setGiveOpen((o) => !o)} aria-expanded={giveOpen} disabled={pending}>
-                    Donner à… ▾
-                  </Button>
-                )}
-                {giveOpen && (
-                  <div role="menu" className="absolute top-full right-0 z-20 mt-1 min-w-48 rounded-lg border border-line bg-popover p-1 shadow-lg">
-                    {characters.map((p) => (
-                      <button key={p.id} type="button" role="menuitem" onClick={() => give(p.id)} className="block w-full rounded-md px-3 py-2 text-left hover:bg-accent">
-                        {p.name}
-                      </button>
-                    ))}
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" disabled={pending}>
+                        Donner à… <ChevronDown />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="max-w-72 min-w-48">
+                      {characters.map((p) => (
+                        <DropdownMenuItem key={p.id} onSelect={() => give(p.id)} className="py-2 text-base">
+                          <span className="truncate" title={p.name}>
+                            {p.name || "Sans nom"}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             </div>
@@ -247,7 +244,8 @@ export function BookView({ entries, characters }: { entries: Entry[]; characters
             )}
           </article>
         ) : null}
-      </div>
+      </Tabs.Content>
+      </Tabs.Root>
     </>
   );
 }

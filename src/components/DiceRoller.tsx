@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Dices, X } from "lucide-react";
 import { DICE, type Die, type Frame, neighbor, render3d, restM, rollM, SOLIDS, tipM } from "@/lib/dice3d";
 import { cn } from "@/lib/utils";
+import { ChoiceGroup, ChoiceItem } from "@/components/ui/choice-group";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Roll = { total: number; detail: string };
 
@@ -86,13 +88,6 @@ export function DiceRoller() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
   function roll() {
     if (rolling) return;
     const r = 1 + Math.floor(Math.random() * die);
@@ -149,37 +144,37 @@ export function DiceRoller() {
   }
 
   return (
-    <>
-      {open && (
-        <section
-          aria-label="Lancer un dé"
-          className="fixed right-4 bottom-24 z-50 flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-2xl border border-line bg-card p-4 shadow-2xl sm:right-6"
-        >
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        aria-label={open ? "Fermer le dé" : "Lancer un dé"}
+        title="Lancer un dé"
+        className="fixed right-4 bottom-4 z-50 grid size-[60px] place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 sm:right-6 sm:bottom-6"
+      >
+        <Dices className="size-7" />
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={12}
+        aria-label="Lancer un dé"
+        // A tool kept at hand: clicking the page (next turn, an attack) leaves it open
+        onInteractOutside={(e) => e.preventDefault()}
+        className="flex w-[340px] max-w-[calc(100vw-2rem)] flex-col gap-3.5 rounded-2xl border border-line bg-card p-4 text-base shadow-2xl"
+      >
           <div className="flex items-center justify-between">
             <h2 className="font-cairn text-2xl leading-none">Lancer un dé</h2>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-accent">
+            <PopoverClose aria-label="Fermer" className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-accent">
               <X className="size-4" />
-            </button>
+            </PopoverClose>
           </div>
 
-          <div role="radiogroup" aria-label="Dé" className="grid grid-cols-6 gap-1">
+          <ChoiceGroup value={String(die)} onValueChange={(v) => pickDie(Number(v) as Die)} disabled={rolling} aria-label="Dé" className="grid grid-cols-6 gap-1">
             {DICE.map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={n === die}
-                disabled={rolling}
-                onClick={() => n !== die && pickDie(n)}
-                className={cn(
-                  "h-11 rounded-lg text-[0.95rem] transition-colors",
-                  n === die ? "bg-primary text-primary-foreground" : "border border-input hover:bg-accent",
-                )}
-              >
+              <ChoiceItem key={n} value={String(n)} className="text-[0.95rem]">
                 d{n}
-              </button>
+              </ChoiceItem>
             ))}
-          </div>
+          </ChoiceGroup>
 
           <div className="flex items-center justify-between">
             <span className="text-[0.8rem] uppercase tracking-[0.1em] text-muted-foreground">Bonus / malus</span>
@@ -243,19 +238,7 @@ export function DiceRoller() {
               ))}
             </div>
           )}
-        </section>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-label={open ? "Fermer le dé" : "Lancer un dé"}
-        title="Lancer un dé"
-        className="fixed right-4 bottom-4 z-50 grid size-[60px] place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform hover:scale-105 sm:right-6 sm:bottom-6"
-      >
-        <Dices className="size-7" />
-      </button>
-    </>
+      </PopoverContent>
+    </Popover>
   );
 }
