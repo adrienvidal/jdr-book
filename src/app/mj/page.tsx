@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
-import { ArrowLeft, BookOpen, Settings, Shield, Swords } from "lucide-react";
+import { ArrowLeft, Shield } from "lucide-react";
+import { listBook } from "@/app/actions/book";
+import { combatPcs } from "@/app/actions/combat";
+import { MjPanelAside, MjPanelProvider, MjToolButtons } from "@/components/MjPanel";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
@@ -33,11 +36,13 @@ export default async function MjPage() {
   if (!viewer) redirect("/?login=1");
   // A player does not learn that this page exists
   if (!isMj(viewer)) notFound();
-  const [characters, notes, campaign, players] = await Promise.all([
+  const [characters, notes, campaign, players, book, pcs] = await Promise.all([
     listCharacters(),
     listNotes(),
     getCampaign(),
     listPlayers(),
+    listBook(),
+    combatPcs(),
   ]);
 
   const mjAnimatedSrc = ANIMATED_MJ_PORTRAITS[campaign.id];
@@ -51,9 +56,9 @@ export default async function MjPage() {
       : "Réglages de la table";
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl px-4 pb-10 sm:px-6">
-      {/* Hero plein écran (comme la fiche perso), décliné MJ */}
-      <div className="relative left-1/2 right-1/2 -mx-[50vw] h-[26rem] w-screen overflow-hidden bg-ink sm:h-[30rem]">
+    <MjPanelProvider pcs={pcs}>
+      {/* Hero across the content column (comme la fiche perso), décliné MJ */}
+      <div className="relative h-[26rem] w-full overflow-hidden bg-ink sm:h-[30rem]">
         {/* Fond : portrait MJ adouci, remplit les bords */}
         <Image
           src={campaign.mjImageUrl || "/default-character.webp"}
@@ -99,41 +104,6 @@ export default async function MjPage() {
                 <ArrowLeft /> Accueil
               </Link>
             </Button>
-            <div className="flex items-center gap-2">
-            {/* The table's tools during play: the book (and bestiary), the turn order */}
-            <Link
-              href="/mj/livre"
-              className="flex h-11 items-center gap-2 rounded-full bg-ink/55 px-4 text-parch backdrop-blur-sm transition-colors hover:bg-ink/75"
-            >
-              <BookOpen className="size-[18px]" /> <span className="hidden sm:inline">Livre du MJ</span>
-              <span className="sr-only sm:hidden">Livre du MJ</span>
-            </Link>
-            <Link
-              href="/mj/combat"
-              className="flex h-11 items-center gap-2 rounded-full bg-ink/55 px-4 text-parch backdrop-blur-sm transition-colors hover:bg-ink/75"
-            >
-              <Swords className="size-[18px]" /> <span className="hidden sm:inline">Combat</span>
-              <span className="sr-only sm:hidden">Combat</span>
-            </Link>
-            {/* Rare gestures (players, invitations) live on their own page; the dot says when one is due */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Link
-                  href="/mj/reglages"
-                  aria-label={settingsLabel}
-                  className="relative flex size-11 items-center justify-center rounded-full bg-ink/55 text-parch outline-none backdrop-blur-sm transition-colors hover:bg-ink/75 focus-visible:ring-3 focus-visible:ring-parch/60"
-                >
-                  <Settings className="size-5" />
-                  {nbWaiting > 0 && (
-                    <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#d0634b] ring-2 ring-ink" />
-                  )}
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" align="end">
-                {settingsLabel}
-              </TooltipContent>
-            </Tooltip>
-            </div>
           </div>
         </div>
 
@@ -167,11 +137,14 @@ export default async function MjPage() {
         </div>
       </div>
 
+      <main className="mx-auto max-w-5xl px-4 pb-10 sm:px-6">
       <div className="mt-8 space-y-8 sm:mt-10 sm:space-y-10">
       <section>
         <div className="mb-4 flex items-center gap-3">
           <h2 className="font-cairn text-2xl leading-none">Personnages</h2>
           <div className="h-px flex-1 bg-line" />
+          {/* The table's tools during play open in the side panel; the settings page holds the rare gestures */}
+          <MjToolButtons settingsLabel={settingsLabel} nbWaiting={nbWaiting} />
         </div>
 
         {nbCharacters === 0 ? (
@@ -202,6 +175,7 @@ export default async function MjPage() {
                     return (
                     <Fragment key={c.id}>
                     <tr
+                      data-pc-row={c.id}
                       className={cn(
                         "border-b border-line/60 last:border-0",
                         armes.length > 0 && "border-b-0",
@@ -247,7 +221,7 @@ export default async function MjPage() {
                       <td className="tabular-nums">{usedSlots(c.items, c.fatigue)}/10</td>
                     </tr>
                     {armes.length > 0 && (
-                      <tr className={cn("border-b border-line/60 last:border-0", c.epuise && "bg-destructive/5")}>
+                      <tr data-pc-row={c.id} className={cn("border-b border-line/60 last:border-0", c.epuise && "bg-destructive/5")}>
                         <td colSpan={11} className="pt-0 pb-2.5 !pl-16">
                           <Armes armes={armes} compact />
                         </td>
@@ -263,7 +237,7 @@ export default async function MjPage() {
             {/* Mobile : cartes empilées */}
             <div className="grid gap-3 md:hidden">
               {characters.map((c) => (
-                <Card key={c.id} className="gap-2 p-3">
+                <Card key={c.id} data-pc-row={c.id} className="gap-2 p-3">
                   <div className="flex items-center gap-3">
                     <span className="relative size-11 shrink-0 overflow-hidden rounded border border-line bg-[#ddd2b4]">
                       <Image
@@ -312,8 +286,10 @@ export default async function MjPage() {
 
         <MjNotes notes={notes} />
       </div>
+      </main>
+      <MjPanelAside entries={book} characters={characters.map((c) => ({ id: c.id, name: c.name }))} />
       <DiceRoller />
-    </main>
+    </MjPanelProvider>
   );
 }
 

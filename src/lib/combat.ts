@@ -104,10 +104,10 @@ export function next(f: Fight): Fight {
   return { ...f, turn, round };
 }
 
-/** "Morsure (d6), Griffes d8" → attacks, each with its die when one is written. */
+/** "Morsure (d6), Griffes d8", "Épée (d6) ou arc (d6)" → attacks, each with its die when one is written. */
 export function parseAttacks(s: string): { label: string; die: Die | null }[] {
   return s
-    .split(/[,;\n]/)
+    .split(/[,;\n]| ou /)
     .map((x) => x.trim())
     .filter(Boolean)
     .map((label) => {

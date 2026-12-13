@@ -54,20 +54,20 @@ export async function createBookEntry(data: BookInput): Promise<string> {
   const fields = clean(data);
   if (!fields.category || !fields.name) throw new Error("Catégorie et nom obligatoires");
   const entry = await prisma.bookEntry.create({ data: fields as BookInput });
-  revalidatePath("/mj/livre");
+  revalidatePath("/mj");
   return entry.id;
 }
 
 export async function updateBookEntry(id: string, data: Partial<BookInput>): Promise<void> {
   await requireMj();
   await prisma.bookEntry.update({ where: { id }, data: clean(data) });
-  revalidatePath("/mj/livre");
+  revalidatePath("/mj");
 }
 
 export async function deleteBookEntry(id: string): Promise<void> {
   await requireMj();
   await prisma.bookEntry.delete({ where: { id } });
-  revalidatePath("/mj/livre");
+  revalidatePath("/mj");
 }
 
 export type GiveResult = { ok: true; message: string } | { ok: false; message: string };

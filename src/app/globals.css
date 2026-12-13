@@ -276,3 +276,14 @@
 .dice-chip { animation: dice-chip 520ms ease-in forwards; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .dice-chip { animation: none; } }
 
+
+/* MJ side panel: tab change fades, an entry comes from the right, the list comes back from the left */
+@keyframes panel-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-forward { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes panel-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.panel-fade { animation: panel-fade 120ms ease-out; }
+.panel-forward { animation: panel-forward 150ms cubic-bezier(.22, 1, .36, 1); }
+.panel-back { animation: panel-back 150ms cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-forward, .panel-back { animation: panel-fade 120ms ease-out; }
+}

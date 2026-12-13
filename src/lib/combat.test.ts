@@ -81,6 +81,10 @@ describe("ordre de tour", () => {
     expect(next(f)).toBe(f);
   });
 
+  test("« ou » sépare deux attaques", () => {
+    expect(parseAttacks("Épée rouillée (d6) ou arc (d6)").map((a) => a.label)).toEqual(["Épée rouillée (d6)", "arc (d6)"]);
+  });
+
   test("les attaques se lisent avec leur dé", () => {
     expect(parseAttacks("Morsure (d6), Griffes D8; Hurlement")).toEqual([
       { label: "Morsure (d6)", die: 6 },
