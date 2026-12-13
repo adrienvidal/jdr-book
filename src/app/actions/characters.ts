@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { canCreateCharacter, isMj } from "@/lib/permissions";
+import { canCreateCharacter, hidePrivateFields, isMj } from "@/lib/permissions";
 import { DENIED, requireCharacterAccess, requireItemAccess, requireMj, requireViewer } from "@/lib/viewer";
 
 export type ItemInput = {
@@ -27,19 +27,21 @@ function itemFields(data: Partial<ItemInput>): Partial<ItemInput> {
 const LOCKED_CHARACTER_FIELDS = ["id", "userId", "user", "items", "createdAt", "updatedAt"];
 
 export async function listCharacters() {
-  await requireViewer();
-  return prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
+  const viewer = await requireViewer();
+  const all = await prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
+  return all.map((c) => hidePrivateFields(viewer, c));
 }
 
 // L'ordre des objets détermine leur ligne d'inventaire (1 à 10), donc il ne peut
 // pas être laissé au hasard du moteur : `id` est un cuid, monotone à la création,
 // ce qui donne un ordre stable et chronologique sans colonne supplémentaire.
 export async function getCharacter(id: string) {
-  await requireViewer();
-  return prisma.character.findUnique({
+  const viewer = await requireViewer();
+  const c = await prisma.character.findUnique({
     where: { id },
     include: { items: { orderBy: { id: "asc" } } },
   });
+  return c && hidePrivateFields(viewer, c);
 }
 
 // A player gets the character as his own, once; the MJ creates characters without owner

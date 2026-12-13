@@ -25,3 +25,14 @@ export function canCreateCharacter(v: Viewer): boolean {
 export function canDeleteCharacter(v: Viewer): boolean {
   return isMj(v);
 }
+
+// Notes and backstory belong to the player: another player gets them empty, the MJ sees them
+export const PRIVATE_CHARACTER_FIELDS = ["notes", "passe", "traits", "liens", "presages"] as const;
+
+export function hidePrivateFields<C extends { id: string } & Record<(typeof PRIVATE_CHARACTER_FIELDS)[number], string>>(
+  v: Viewer,
+  c: C,
+): C {
+  if (canEditCharacter(v, c.id)) return c;
+  return { ...c, ...Object.fromEntries(PRIVATE_CHARACTER_FIELDS.map((f) => [f, ""])) };
+}

@@ -290,8 +290,7 @@ function HistoireDuPersonnage({
   onSave,
 }: {
   fields: [string, string, string][];
-  /** Absent = lecture seule. */
-  onSave?: (field: string, value: string) => void;
+  onSave: (field: string, value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -307,27 +306,20 @@ function HistoireDuPersonnage({
       </button>
       {open && (
         <div className="space-y-3 px-1 pt-3">
-          {fields.map(([label, field, value]) =>
-            onSave ? (
-              <div key={field} className="space-y-1">
-                <Label htmlFor={`field-${field}`} className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
-                  {label}
-                </Label>
-                <Textarea
-                  {...NO_AUTOFILL}
-                  id={`field-${field}`}
-                  defaultValue={value}
-                  onBlur={(e) => onSave(field, e.target.value)}
-                  rows={2}
-                />
-              </div>
-            ) : (
-              <div key={field} className="space-y-1">
-                <h3 className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">{label}</h3>
-                <ReadText value={value} />
-              </div>
-            ),
-          )}
+          {fields.map(([label, field, value]) => (
+            <div key={field} className="space-y-1">
+              <Label htmlFor={`field-${field}`} className="text-[0.7rem] uppercase tracking-[0.11em] text-muted-foreground">
+                {label}
+              </Label>
+              <Textarea
+                {...NO_AUTOFILL}
+                id={`field-${field}`}
+                defaultValue={value}
+                onBlur={(e) => onSave(field, e.target.value)}
+                rows={2}
+              />
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -336,7 +328,8 @@ function HistoireDuPersonnage({
 
 /**
  * `readOnly` : la fiche d'un autre joueur. Les valeurs s'affichent en texte, sans
- * champ, sans bouton, sans compteur — le serveur refuserait de toute façon.
+ * champ, sans bouton, sans compteur — le serveur refuserait de toute façon. Notes et
+ * Histoire n'y figurent pas : elles restent au joueur et au MJ.
  * `canDelete` : seul le MJ supprime une fiche.
  */
 export function CharacterSheet({
@@ -736,15 +729,12 @@ export function CharacterSheet({
           </p>
         </section>
 
-        {/* Notes : ça s'écrit pendant la partie, ça reste ouvert. */}
-        <section className="rounded-lg border border-line bg-card/60 p-3 sm:p-4">
-          {readOnly ? (
-            <>
-              <h2 className="font-cairn text-xl">Notes</h2>
-              <ReadText value={character.notes} className="mt-2" />
-            </>
-          ) : (
-            <>
+        {/* Notes et Histoire appartiennent au joueur : la fiche d'un autre ne les montre pas
+            (le serveur ne les envoie pas, cf. hidePrivateFields). */}
+        {!readOnly && (
+          <>
+            {/* Notes : ça s'écrit pendant la partie, ça reste ouvert. */}
+            <section className="rounded-lg border border-line bg-card/60 p-3 sm:p-4">
               <Label htmlFor="field-notes" className="font-cairn text-xl">
                 Notes
               </Label>
@@ -756,19 +746,19 @@ export function CharacterSheet({
                 rows={4}
                 className="mt-2"
               />
-            </>
-          )}
-        </section>
+            </section>
 
-        <HistoireDuPersonnage
-          fields={[
-            ["Passé", "passe", character.passe],
-            ["Traits", "traits", character.traits],
-            ["Liens", "liens", character.liens],
-            ["Présages", "presages", character.presages],
-          ]}
-          onSave={readOnly ? undefined : saveField}
-        />
+            <HistoireDuPersonnage
+              fields={[
+                ["Passé", "passe", character.passe],
+                ["Traits", "traits", character.traits],
+                ["Liens", "liens", character.liens],
+                ["Présages", "presages", character.presages],
+              ]}
+              onSave={saveField}
+            />
+          </>
+        )}
         </div>
 
         {/* Supprimer, en bas et discret : on revient à la table cent fois pour une

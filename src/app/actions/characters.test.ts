@@ -117,6 +117,24 @@ describe("rôles", () => {
     expect((await listCharacters()).map((c) => c.id)).toContain(bobChar);
   });
 
+  test("les notes et l'histoire d'une fiche restent à son joueur et au MJ", async () => {
+    const secret = { notes: "n", passe: "p", traits: "t", liens: "l", presages: "s" };
+    await prisma.character.update({ where: { id: bobChar }, data: secret });
+    const privateOf = (c: Record<string, unknown> | null | undefined) =>
+      c && { notes: c.notes, passe: c.passe, traits: c.traits, liens: c.liens, presages: c.presages };
+    const hidden = { notes: "", passe: "", traits: "", liens: "", presages: "" };
+
+    signIn(alice);
+    expect(privateOf(await getCharacter(bobChar))).toEqual(hidden);
+    expect(privateOf((await listCharacters()).find((c) => c.id === bobChar))).toEqual(hidden);
+    signIn(bob);
+    expect(privateOf(await getCharacter(bobChar))).toEqual(secret);
+    expect(privateOf((await listCharacters()).find((c) => c.id === bobChar))).toEqual(secret);
+    signIn(mj);
+    expect(privateOf(await getCharacter(bobChar))).toEqual(secret);
+    expect(privateOf((await listCharacters()).find((c) => c.id === bobChar))).toEqual(secret);
+  });
+
   test("un joueur ne modifie pas la fiche d'un autre", async () => {
     signIn(alice);
     await expect(updateCharacter(bobChar, { name: "Volé" })).rejects.toThrow(DENIED);
