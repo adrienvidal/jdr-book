@@ -136,6 +136,7 @@ serait perdue. D'où une bascule hors partie et la copie relancée juste avant.
 | Action | Joueur | MJ |
 |---|---|---|
 | Voir la page La table et toutes les fiches | oui, en lecture seule sauf la sienne | oui |
+| Voir les Notes et l'Histoire (Passé, Traits, Liens, Présages) d'une fiche | la sienne seulement (décidé le 2026-12-13) | toutes |
 | Modifier une fiche, ses objets, son portrait | la sienne seulement | toutes |
 | Créer une fiche | si il n'en a pas encore | oui, sans propriétaire ou pour un joueur |
 | Supprimer une fiche | non | oui |

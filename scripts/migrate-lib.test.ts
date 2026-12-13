@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { assertTargetEmpty, assertTargetNotSupabase, diffRows } from "./migrate-lib";
+import { LOCAL_IGNORED_FIELDS, assertTargetEmpty, assertTargetNotSupabase, diffRows, withoutOwners } from "./migrate-lib";
 
 const char = (over: Record<string, unknown> = {}) => ({
   id: "c1",
@@ -44,6 +44,14 @@ describe("diffRows", () => {
     expect(diffRows("Character", [char()], [withoutPv], [])[0]).toContain("Character c1.pv");
   });
 
+  test("une colonne absente de la source doit rester vide dans la cible", () => {
+    // Target-only column (e.g. Character.userId added after the source schema): null is the expected default.
+    expect(diffRows("Character", [char()], [char({ userId: null })], [])).toEqual([]);
+    const messages = diffRows("Character", [char()], [char({ userId: "u1" })], []);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("Character c1.userId");
+  });
+
   test("diffRows ignore les champs demandés", () => {
     expect(diffRows("Character", [char()], [char({ imageUrl: "https://r2.example/portraits/coltar.png" })], ["imageUrl"])).toEqual([]);
   });
@@ -69,5 +77,29 @@ describe("assertTargetNotSupabase", () => {
   test("une cible Neon ou locale est acceptée", () => {
     expect(() => assertTargetNotSupabase("postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb")).not.toThrow();
     expect(() => assertTargetNotSupabase("postgresql://jdr:jdr@localhost:5433/jdr")).not.toThrow();
+  });
+});
+
+describe("withoutOwners (copie locale)", () => {
+  test("les fiches arrivent sans joueur : les comptes ne sont pas copiés", () => {
+    const rows = [
+      { id: "c1", name: "A", userId: "u1" },
+      { id: "c2", name: "B", userId: null },
+      { id: "c3", name: "C" },
+    ];
+    expect(withoutOwners(rows)).toEqual([
+      { id: "c1", name: "A", userId: null },
+      { id: "c2", name: "B", userId: null },
+      { id: "c3", name: "C", userId: null },
+    ]);
+    expect(rows[0].userId).toBe("u1");
+  });
+
+  test("le contrôle local ignore userId, et lui seul", () => {
+    expect(LOCAL_IGNORED_FIELDS).toEqual(["userId"]);
+    const source = [{ id: "c1", name: "A", userId: "u1" }];
+    const target = [{ id: "c1", name: "A", userId: null }];
+    expect(diffRows("Character", source, target, LOCAL_IGNORED_FIELDS)).toEqual([]);
+    expect(diffRows("Character", source, target, [])).toHaveLength(1);
   });
 });

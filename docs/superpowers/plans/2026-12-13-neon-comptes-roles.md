@@ -106,21 +106,33 @@
 
 Manual operations. Adrien provides the Neon account and the R2 bucket; Claude runs the commands.
 
+**Where Tasks 4 and 5 run.** Lot 1 ships the schema of commit `2ef066f` (5 migrations). Branch `dev` already holds Lot 2 and its 6th migration (`add_auth_and_roles`), which must not reach Neon before Task 13. So every command of Tasks 4 and 5 runs from a `lot1` git worktree at that commit, never from the main checkout. The worktree lives inside the project, in the git-ignored `.superpowers/` folder:
+
+```bash
+git -C /Users/adrienvidal/Workspace/apps/jdr-book worktree add /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1 2ef066f
+cp /Users/adrienvidal/Workspace/apps/jdr-book/.env.prod-source /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1/.env.prod-source
+npm --prefix /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1 ci
+ls /Users/adrienvidal/Workspace/apps/jdr-book/.superpowers/lot1/prisma/migrations   # expected: 5 migration folders
+```
+
+`.env.prod-source` is git-ignored, so the worktree does not have it until it is copied. It has no `.env` either (git-ignored), so Prisma finds no URL by itself: **every `prisma migrate deploy` passes both `DATABASE_URL` and `DIRECT_URL` inline** (Prisma Migrate connects through `directUrl`, so `DATABASE_URL` alone would migrate the local base).
+
 - [ ] **Step 1:** Create the Neon project `jdr-book`, region `aws-eu-central-1` (Frankfurt, closest to the players), production branch `main`, plus a branch `dev` from `main`. Note the pooled and direct URLs.
 - [ ] **Step 2:** Adrien creates, in the Cloudflare account used by viloris-studio, the bucket `jdr-book-portraits`, enables its public `r2.dev` URL, and creates an API token limited to this bucket (read and write). He puts the 5 R2 variables in `.env.prod-source`.
-- [ ] **Step 3:** `DATABASE_URL=<neon dev direct> npx prisma migrate deploy`. Expected: 5 migrations.
-- [ ] **Step 4:** Run the copy from production Supabase to the Neon `dev` branch. Expected: counts `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`, 5 portraits HTTP 200.
+- [ ] **Step 3:** From the `lot1` worktree: `DATABASE_URL=<neon dev pooled> DIRECT_URL=<neon dev direct> npx prisma migrate deploy`. Expected: 5 migrations.
+- [ ] **Step 4:** From the `lot1` worktree: `TARGET_DATABASE_URL=<neon dev direct> npm run migrate:neon` (source: `.env.prod-source`) copies production Supabase to the Neon `dev` branch. Expected: counts `Campaign=1 Character=4 Item=45 Note=3`, `0 différence`, 5 portraits HTTP 200.
 - [ ] **Step 5:** Point the local `next start` (port 3100) at Neon `dev` and open the 4 sheets and `/mj`: portraits shown, items and notes identical to production.
 
 ### Task 5: Production switch
 
 Outside a game evening. Adrien confirms the moment.
 
-- [ ] **Step 1:** On the Neon `main` branch, still empty: `migrate deploy`, then run the copy from Supabase to Neon `main`. Expected: same counts as Task 4, `0 différence`.
+- [ ] **Step 1:** From the `lot1` worktree, on the Neon `main` branch, still empty: `DATABASE_URL=<neon main pooled> DIRECT_URL=<neon main direct> npx prisma migrate deploy` (expected: 5 migrations), then `TARGET_DATABASE_URL=<neon main direct> npm run migrate:neon`. Expected: same counts as Task 4, `0 différence`.
 - [ ] **Step 2:** On Vercel, Production: set `DATABASE_URL` and `DIRECT_URL` to Neon `main`, add the 5 R2 variables. Preview (branch `dev`): Neon `dev`. Keep the old Supabase values in the session file for rollback.
 - [ ] **Step 3:** Merge and deploy. Check in production: the 4 sheets, a portrait, `/mj` notes. Edit one sheet field and put it back.
-- [ ] **Step 4:** Run the script in `--check` mode against Supabase and Neon `main`. Expected: only the field edited and restored in Step 3 may show an `updatedAt` difference.
+- [ ] **Step 4:** From the `lot1` worktree: `TARGET_DATABASE_URL=<neon main direct> npm run migrate:neon -- --check` (Supabase against Neon `main`). Expected: only the field edited and restored in Step 3 may show an `updatedAt` difference.
 - [ ] **Step 5:** Rollback, only if Step 3 fails: put the Supabase values back on Vercel and redeploy.
+- [ ] **Step 6:** Note in the session file the id of the production deployment that runs Lot 1 on Neon. It is the Instant Rollback target of Task 13.
 
 ### Task 6: Remove Supabase from the code
 
@@ -247,9 +259,11 @@ After Adrien validates Lot 1 in real use. The Supabase project itself stays for 
 
 Adrien confirms the moment, a few days before a game.
 
-- [ ] **Step 1:** Vercel variables, Production and Preview: `BETTER_AUTH_SECRET` (new, strong), `BETTER_AUTH_URL`, `SMTP_USER`, `SMTP_PASS` (same values as viloris-studio).
-- [ ] **Step 2:** Neon `dev`: `migrate deploy`, `npm run mj -- <Adrien's email>`, deploy `dev`, full run on the preview: real email received, code in the notification, sign-in, invitation, read-only.
-- [ ] **Step 3:** Neon `main`: `migrate deploy` (additive), `npm run mj -- <Adrien's email>`, then merge to `main`.
+- [ ] **Step 0:** If Task 6 (or any other fix) landed on `main` after Lot 1, merge `main` into `dev` first, then run `npm test`, `npx tsc --noEmit` and `npm run build`.
+- [ ] **Step 0b:** Read the Lot 1 production deployment id from the session file (Task 5 Step 6). Check in Vercel that this deployment uses Neon. Without it, do not ship.
+- [ ] **Step 1:** Vercel variables, Production and Preview: `BETTER_AUTH_SECRET` (new, strong), `BETTER_AUTH_URL`, `SMTP_USER`, `SMTP_PASS` (same values as viloris-studio), and `NEXT_PUBLIC_SITE_URL` (the public address of the site; it builds the invitation links). Without `NEXT_PUBLIC_SITE_URL`, the links fall back to `BETTER_AUTH_URL`, then to `https://$VERCEL_PROJECT_PRODUCTION_URL`. On Preview, set `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` to the preview address, or invitations sent from the preview point to production.
+- [ ] **Step 2:** Neon `dev`, from the main checkout on branch `dev` (6 migrations): `DATABASE_URL=<neon dev pooled> DIRECT_URL=<neon dev direct> npx prisma migrate deploy` (expected: the 6th migration, `add_auth_and_roles`, applied), then `DATABASE_URL=<neon dev pooled> DIRECT_URL=<neon dev direct> npm run mj -- <Adrien's email>`. Deploy `dev`, full run on the preview: real email received, code in the notification, sign-in, invitation, read-only.
+- [ ] **Step 3:** Neon `main`, same way: `DATABASE_URL=<neon main pooled> DIRECT_URL=<neon main direct> npx prisma migrate deploy` (additive, expected: `add_auth_and_roles` applied, 6 in all), `DATABASE_URL=<neon main pooled> DIRECT_URL=<neon main direct> npm run mj -- <Adrien's email>`, then merge to `main`.
 - [ ] **Step 4:** Check counts again: `Character=4`, `Item=45` (or more if the players added some), `Note=3`.
 - [ ] **Step 5:** Adrien signs in, invites the 4 players with their sheets. Write the session file.
-- [ ] **Rollback, only if sign-in fails in production:** in Vercel, Instant Rollback to the last deployment before Lot 2. The shared password works again (the migration is additive, `APP_PASSWORD` and `AUTH_SECRET` stay on Vercel until Lot 2 has run one game evening without trouble). Fix, then ship again.
+- [ ] **Rollback, only if sign-in fails in production:** in Vercel, Instant Rollback to the Lot 1 deployment noted in the session file (Task 5 Step 6). It must be a deployment built against Neon. Never roll back to a deployment older than Lot 1: it reads Supabase, which no longer receives the players' changes. The shared password works again (the migration is additive, `APP_PASSWORD` and `AUTH_SECRET` stay on Vercel until Lot 2 has run one game evening without trouble). Fix, then ship again.

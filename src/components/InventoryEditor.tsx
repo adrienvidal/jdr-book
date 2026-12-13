@@ -397,6 +397,23 @@ function PettyLine({ item, save }: { item: Item; save: ReturnType<typeof useFiel
   );
 }
 
+/** Un petit objet en lecture seule : nom, note, emplacements, sans aucun contrôle. */
+function PettyLineReadOnly({ item }: { item: Item }) {
+  return (
+    <>
+      <div className="flex min-w-0 flex-1 flex-col gap-0 px-1 sm:flex-row sm:items-center sm:gap-1">
+        <span className="min-w-0 break-words sm:flex-[2]">
+          {item.name || <span className="text-muted-foreground">Sans nom</span>}
+        </span>
+        <span className="min-w-0 break-words text-sm text-muted-foreground sm:flex-[3]">
+          {item.description}
+        </span>
+      </div>
+      <span className="w-9 shrink-0 text-center text-sm tabular-nums text-muted-foreground">{item.slots}</span>
+    </>
+  );
+}
+
 function AddItemForm({ characterId, disabled }: { characterId: string; disabled: boolean }) {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -455,16 +472,46 @@ function AddItemForm({ characterId, disabled }: { characterId: string; disabled:
   );
 }
 
+/** Une ligne d'objet : bouton qui ouvre sa modale, ou simple affichage en lecture seule. */
+function ItemRow({
+  readOnly,
+  onOpen,
+  label,
+  children,
+}: {
+  readOnly: boolean;
+  onOpen: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const cls = "flex h-full min-w-0 flex-1 items-center gap-2 rounded px-1 text-left";
+  if (readOnly) {
+    return (
+      <div role="group" aria-label={label} className={cls}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <button type="button" onClick={onOpen} aria-label={`${label} — modifier`} className={cn(cls, "transition-colors hover:bg-accent")}>
+      {children}
+    </button>
+  );
+}
+
 export function InventoryEditor({
   items,
   characterId,
   fatigue,
   onFatigueChange,
+  readOnly = false,
 }: {
   items: Item[];
   characterId: string;
   fatigue: number;
   onFatigueChange: (n: number) => void;
+  /** Fiche d'un autre : lignes, fatigue et petits objets en texte, sans modale ni ajout. */
+  readOnly?: boolean;
 }) {
   // On garde l'ID, pas l'objet : après un enregistrement le serveur renvoie une
   // nouvelle instance, et une copie figée afficherait l'ancienne valeur.
@@ -532,17 +579,16 @@ export function InventoryEditor({
               {l.kind === "item" && (
                 // Toute la ligne est la cible : le nom occupe la place qui reste
                 // au lieu de se disputer 22 px avec trois contrôles.
-                <button
-                  type="button"
-                  onClick={() => setEditId(l.item.id)}
-                  aria-label={`${l.item.name || "Objet sans nom"}, ligne ${l.line}${
+                <ItemRow
+                  readOnly={readOnly}
+                  onOpen={() => setEditId(l.item.id)}
+                  label={`${l.item.name || "Objet sans nom"}, ligne ${l.line}${
                     l.item.kind === "ration"
                       ? `, ${l.item.uses ?? 0} repas`
                       : formatAttaque(l.item.degats, l.item.bonus)
                         ? `, dé ${formatAttaque(l.item.degats, l.item.bonus)}`
                         : ""
-                  }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""} — modifier`}
-                  className="flex h-full min-w-0 flex-1 items-center gap-2 rounded px-1 text-left transition-colors hover:bg-accent"
+                  }, ${l.item.slots} emplacement${l.item.slots > 1 ? "s" : ""}`}
                 >
                   <span
                     className={cn(
@@ -567,7 +613,7 @@ export function InventoryEditor({
                   <span className="hidden w-6 shrink-0 text-center text-sm tabular-nums text-muted-foreground sm:block">
                     {l.item.slots}
                   </span>
-                </button>
+                </ItemRow>
               )}
               {l.kind === "span" && (
                 <span className="truncate pl-1 text-sm text-muted-foreground">
@@ -607,6 +653,20 @@ export function InventoryEditor({
               const target = on ? MAX_SLOTS - l.line : MAX_SLOTS - l.line + 1;
               return (
                 <li key={l.line} className="grid h-11 place-items-center">
+                  {readOnly ? (
+                    <span
+                      className="grid h-11 w-9 place-items-center"
+                      {...(on ? { role: "img", "aria-label": `Fatigue sur la ligne ${l.line}` } : { "aria-hidden": true })}
+                    >
+                      <span
+                        className={cn(
+                          "size-5 rounded-full border",
+                          on ? "border-destructive bg-destructive" : "border-input",
+                        )}
+                      />
+                    </span>
+                  ) : (
+                  <>
                   {/* Le bouton occupe toute la hauteur de sa ligne ; la pastille
                       n'est que son dessin. Poser de la fatigue est un geste de
                       partie : viser un disque de 20 px sur un téléphone posé sur
@@ -631,6 +691,8 @@ export function InventoryEditor({
                       )}
                     />
                   </button>
+                  </>
+                  )}
                 </li>
               );
             })}
@@ -638,14 +700,18 @@ export function InventoryEditor({
         </div>
       </div>
 
-      <ItemDialog
-        item={enEdition}
-        ligne={lines.find((l) => l.kind === "item" && l.item.id === editId)?.line ?? null}
-        save={save}
-        onClose={() => setEditId(null)}
-      />
+      {!readOnly && (
+        <>
+          <ItemDialog
+            item={enEdition}
+            ligne={lines.find((l) => l.kind === "item" && l.item.id === editId)?.line ?? null}
+            save={save}
+            onClose={() => setEditId(null)}
+          />
 
-      <AddItemForm characterId={characterId} disabled={full} />
+          <AddItemForm characterId={characterId} disabled={full} />
+        </>
+      )}
 
       <div className="mt-4 border-t border-line/70 pt-3">
         <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -653,8 +719,9 @@ export function InventoryEditor({
         </h3>
         {petty.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Aucun. Un petit objet n&apos;occupe pas de ligne : ajoutez-en un en choisissant
-            « Petit objet » comme encombrement.
+            Aucun.
+            {!readOnly &&
+              " Un petit objet n'occupe pas de ligne : ajoutez-en un en choisissant « Petit objet » comme encombrement."}
           </p>
         ) : (
           <>
@@ -665,12 +732,12 @@ export function InventoryEditor({
               <span className="min-w-0 flex-[2] px-1">Objet</span>
               <span className="min-w-0 flex-[3] px-1">Note</span>
               <span className="w-9 shrink-0 text-center">Emp.</span>
-              <span className="size-10 shrink-0" aria-hidden />
+              {!readOnly && <span className="size-10 shrink-0" aria-hidden />}
             </div>
             <ul className="divide-y divide-line/60">
               {petty.map((item) => (
-                <li key={item.id} className="flex items-center gap-1 py-1 sm:h-11 sm:py-0">
-                  <PettyLine item={item} save={save} />
+                <li key={item.id} className="flex items-center gap-1 py-1 sm:min-h-11 sm:py-0">
+                  {readOnly ? <PettyLineReadOnly item={item} /> : <PettyLine item={item} save={save} />}
                 </li>
               ))}
             </ul>

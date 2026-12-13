@@ -1,7 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { canCreateCharacter, hidePrivateFields, isMj } from "@/lib/permissions";
+import { DENIED, requireCharacterAccess, requireItemAccess, requireMj, requireViewer } from "@/lib/viewer";
 
 export type ItemInput = {
   name: string;
@@ -14,22 +17,45 @@ export type ItemInput = {
   description?: string;
 };
 
+// Only the fields of an item: a caller cannot move it to another character, nor choose its id
+const ITEM_FIELDS = ["name", "slots", "kind", "degats", "bonus", "armorValue", "uses", "description"] as const;
+function itemFields(data: Partial<ItemInput>): Partial<ItemInput> {
+  return Object.fromEntries(ITEM_FIELDS.filter((k) => k in data).map((k) => [k, data[k]]));
+}
+
+// Who owns a character is set at creation or by the MJ, never through a field edit
+const LOCKED_CHARACTER_FIELDS = ["id", "userId", "user", "items", "createdAt", "updatedAt"];
+
 export async function listCharacters() {
-  return prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
+  const viewer = await requireViewer();
+  const all = await prisma.character.findMany({ orderBy: { name: "asc" }, include: { items: true } });
+  return all.map((c) => hidePrivateFields(viewer, c));
 }
 
 // L'ordre des objets détermine leur ligne d'inventaire (1 à 10), donc il ne peut
 // pas être laissé au hasard du moteur : `id` est un cuid, monotone à la création,
 // ce qui donne un ordre stable et chronologique sans colonne supplémentaire.
 export async function getCharacter(id: string) {
-  return prisma.character.findUnique({
+  const viewer = await requireViewer();
+  const c = await prisma.character.findUnique({
     where: { id },
     include: { items: { orderBy: { id: "asc" } } },
   });
+  return c && hidePrivateFields(viewer, c);
 }
 
+// A player gets the character as his own, once; the MJ creates characters without owner
 export async function createCharacter(name: string): Promise<string> {
-  const c = await prisma.character.create({ data: { name: name || "Sans nom" } });
+  const viewer = await requireViewer();
+  if (!canCreateCharacter(viewer)) throw new Error(DENIED);
+  const userId = isMj(viewer) ? null : viewer.userId;
+  const c = await prisma.character
+    .create({ data: { name: name || "Sans nom", userId } })
+    .catch((e: unknown) => {
+      // Two creations at once: the unique index on userId keeps one, the other is refused
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new Error(DENIED);
+      throw e;
+    });
   revalidatePath("/table");
   revalidatePath("/mj");
   return c.id;
@@ -43,31 +69,37 @@ export async function createCharacterForm(formData: FormData): Promise<void> {
 }
 
 export async function updateCharacter(id: string, data: Record<string, unknown>): Promise<void> {
-  await prisma.character.update({ where: { id }, data });
+  await requireCharacterAccess(id);
+  const fields = Object.fromEntries(Object.entries(data).filter(([k]) => !LOCKED_CHARACTER_FIELDS.includes(k)));
+  await prisma.character.update({ where: { id }, data: fields });
   revalidatePath(`/character/${id}`);
   revalidatePath("/table");
   revalidatePath("/mj");
 }
 
 export async function deleteCharacter(id: string): Promise<void> {
+  await requireMj();
   await prisma.character.delete({ where: { id } });
   revalidatePath("/table");
   revalidatePath("/mj");
 }
 
 export async function addItem(characterId: string, data: ItemInput): Promise<void> {
-  await prisma.item.create({ data: { characterId, ...data } });
+  await requireCharacterAccess(characterId);
+  await prisma.item.create({ data: { ...itemFields(data), name: data.name, characterId } });
   revalidatePath(`/character/${characterId}`);
   revalidatePath("/mj"); // slots, potions et rations y sont comptés
 }
 
 export async function updateItem(id: string, data: Partial<ItemInput>): Promise<void> {
-  const item = await prisma.item.update({ where: { id }, data });
+  await requireItemAccess(id);
+  const item = await prisma.item.update({ where: { id }, data: itemFields(data) });
   revalidatePath(`/character/${item.characterId}`);
   revalidatePath("/mj");
 }
 
 export async function deleteItem(id: string): Promise<void> {
+  await requireItemAccess(id);
   const item = await prisma.item.delete({ where: { id } });
   revalidatePath(`/character/${item.characterId}`);
   revalidatePath("/mj");

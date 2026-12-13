@@ -1,5 +1,7 @@
 // Copies the players' data from Supabase to Neon, then checks the copy field by field.
-// The source base is only ever read: its client is wrapped so that only findMany and count are reachable.
+// The source base is only ever read: its client is wrapped so that only fixed SELECT * queries are reachable.
+// Reads are schema-agnostic (SELECT *): the source may lack columns added since (e.g. Character.userId).
+// Those columns are not written and must stay null in the target, which the check verifies.
 //
 // Usage:
 //   npm run migrate:neon                 copy Supabase → Neon (target must be empty), upload portraits to R2, then check
@@ -14,20 +16,23 @@
 //                  TARGET_DATABASE_URL = process.env, else .env.prod-source TARGET_DATABASE_URL (Neon).
 //                  R2_* (see src/lib/storage.ts) = process.env, else .env.prod-source, else .env.local, else .env.
 //   --local      : source = DATABASE_URL of .env.prod-source, target = DATABASE_URL of .env (host must be localhost).
+//                  Accounts are not copied: every Character.userId is written null, and the check ignores it.
 //                  process.env is ignored for both, so a DATABASE_URL set in the shell has no effect.
 // In every mode, a target whose host contains "supabase" is refused before any read or write.
 // --allow-local-source lifts the "supabase" check on the source, for a rehearsal between two local bases only.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
-import { PrismaClient, type Campaign, type Character, type Item, type Note } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import { uploadPortraitFile } from "../src/lib/storage";
-import { assertTargetEmpty, assertTargetNotSupabase, diffRows } from "./migrate-lib";
+import { LOCAL_IGNORED_FIELDS, assertTargetEmpty, assertTargetNotSupabase, diffRows, withoutOwners } from "./migrate-lib";
 
 const ROOT = path.resolve(__dirname, "..");
 const TABLES = ["Campaign", "Character", "Item", "Note"] as const;
 type Table = (typeof TABLES)[number];
-type Data = { Campaign: Campaign[]; Character: Character[]; Item: Item[]; Note: Note[] };
+// Rows as Postgres returns them (SELECT *): the source schema may lag behind the Prisma schema.
+type Row = Record<string, unknown>;
+type Data = Record<Table, Row[]>;
 const R2_KEYS = ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ENDPOINT", "R2_BUCKET", "R2_PUBLIC_URL"];
 
 const FLAGS = new Set(["--check", "--local", "--allow-local-source"]);
@@ -51,17 +56,17 @@ function isLocalHost(url: string): boolean {
   return ["localhost", "127.0.0.1"].includes(new URL(url).hostname);
 }
 
-// Reads every row of the 4 tables. Only findMany: shared by the source and the target.
+// Reads every row of the 4 tables with SELECT *, so the read works whatever columns the base has.
+// Raw results keep Postgres types: timestamp → Date, integer → number, boolean → boolean, null → null.
+// Table names come from the fixed TABLES list, never from input.
 async function readAll(client: PrismaClient): Promise<Data> {
-  const [Campaign, Character, Item, Note] = await Promise.all([
-    client.campaign.findMany({ orderBy: { id: "asc" } }),
-    client.character.findMany({ orderBy: { id: "asc" } }),
-    client.item.findMany({ orderBy: { id: "asc" } }),
-    client.note.findMany({ orderBy: { id: "asc" } }),
-  ]);
+  const [Campaign, Character, Item, Note] = await Promise.all(
+    TABLES.map((table) => client.$queryRawUnsafe<Row[]>(`SELECT * FROM "${table}" ORDER BY "id"`)),
+  );
   return { Campaign, Character, Item, Note };
 }
 
+// Target only (the target always has the current schema).
 async function countAll(client: PrismaClient): Promise<Record<Table, number>> {
   const [Campaign, Character, Item, Note] = await Promise.all([
     client.campaign.count(),
@@ -72,12 +77,12 @@ async function countAll(client: PrismaClient): Promise<Record<Table, number>> {
   return { Campaign, Character, Item, Note };
 }
 
-// The source client stays inside this closure: the rest of the script can only read through it.
+// The source client stays inside this closure: the rest of the script can only read through it,
+// with the fixed SELECT queries of readAll.
 function readOnlySource(url: string) {
   const client = new PrismaClient({ datasourceUrl: url });
   return {
     readAll: () => readAll(client),
-    countAll: () => countAll(client),
     disconnect: () => client.$disconnect(),
   };
 }
@@ -89,6 +94,11 @@ function formatCounts(counts: Record<Table, number>): string {
 
 function countRows(data: Data): Record<Table, number> {
   return { Campaign: data.Campaign.length, Character: data.Character.length, Item: data.Item.length, Note: data.Note.length };
+}
+
+function urlOf(row: Row | undefined, field: string): string | null {
+  const value = row?.[field];
+  return typeof value === "string" && value ? value : null;
 }
 
 function fileNameOf(url: string): string {
@@ -105,22 +115,24 @@ async function copyPortrait(url: string): Promise<string> {
 }
 
 // Writes all rows in one transaction, ids and dates included (updatedAt passed explicitly so Prisma keeps it).
+// Only the source columns are written: columns the source lacks (e.g. Character.userId) keep their default.
 async function writeAll(target: PrismaClient, data: Data, emptyFirst: boolean): Promise<void> {
   await target.$transaction([
     ...(emptyFirst
       ? [target.item.deleteMany(), target.character.deleteMany(), target.note.deleteMany(), target.campaign.deleteMany()]
       : []),
-    target.campaign.createMany({ data: data.Campaign }),
-    target.character.createMany({ data: data.Character }),
-    target.item.createMany({ data: data.Item }),
-    target.note.createMany({ data: data.Note }),
+    target.campaign.createMany({ data: data.Campaign as Prisma.CampaignCreateManyInput[] }),
+    target.character.createMany({ data: data.Character as Prisma.CharacterCreateManyInput[] }),
+    target.item.createMany({ data: data.Item as Prisma.ItemCreateManyInput[] }),
+    target.note.createMany({ data: data.Note as Prisma.NoteCreateManyInput[] }),
   ]);
 }
 
 async function copy(source: Source, target: PrismaClient): Promise<void> {
   if (local) {
     const data = await source.readAll();
-    await writeAll(target, data, true);
+    // Accounts are not copied: sheets arrive without owner (Character.userId null)
+    await writeAll(target, { ...data, Character: withoutOwners(data.Character) }, true);
     console.log(`Copie locale écrite : ${formatCounts(countRows(data))}`);
     return;
   }
@@ -128,7 +140,7 @@ async function copy(source: Source, target: PrismaClient): Promise<void> {
   const data = await source.readAll();
   // Portraits first: if one fails, nothing has been written to the target base yet.
   const newUrls = new Map<string, string>();
-  const portraits = [...data.Character.map((c) => c.imageUrl), ...data.Campaign.map((c) => c.mjImageUrl)];
+  const portraits = [...data.Character.map((c) => urlOf(c, "imageUrl")), ...data.Campaign.map((c) => urlOf(c, "mjImageUrl"))];
   for (const url of portraits) {
     if (url && !newUrls.has(url)) newUrls.set(url, await copyPortrait(url));
   }
@@ -138,8 +150,8 @@ async function copy(source: Source, target: PrismaClient): Promise<void> {
     target,
     {
       ...data,
-      Character: data.Character.map((c) => ({ ...c, imageUrl: swap(c.imageUrl) })),
-      Campaign: data.Campaign.map((c) => ({ ...c, mjImageUrl: swap(c.mjImageUrl) })),
+      Character: data.Character.map((c) => ({ ...c, imageUrl: swap(urlOf(c, "imageUrl")) })),
+      Campaign: data.Campaign.map((c) => ({ ...c, mjImageUrl: swap(urlOf(c, "mjImageUrl")) })),
     },
     false,
   );
@@ -151,14 +163,14 @@ async function checkPortraits(source: Data, target: Data): Promise<string[]> {
   type Pair = { label: string; from: string | null; to: string | null };
   const pairs: Pair[] = [
     ...source.Character.map((c) => ({
-      label: `Character ${c.id}.imageUrl`,
-      from: c.imageUrl,
-      to: target.Character.find((t) => t.id === c.id)?.imageUrl ?? null,
+      label: `Character ${String(c.id)}.imageUrl`,
+      from: urlOf(c, "imageUrl"),
+      to: urlOf(target.Character.find((t) => t.id === c.id), "imageUrl"),
     })),
     ...source.Campaign.map((c) => ({
-      label: `Campaign ${c.id}.mjImageUrl`,
-      from: c.mjImageUrl,
-      to: target.Campaign.find((t) => t.id === c.id)?.mjImageUrl ?? null,
+      label: `Campaign ${String(c.id)}.mjImageUrl`,
+      from: urlOf(c, "mjImageUrl"),
+      to: urlOf(target.Campaign.find((t) => t.id === c.id), "mjImageUrl"),
     })),
   ];
   const messages: string[] = [];
@@ -177,8 +189,9 @@ async function checkPortraits(source: Data, target: Data): Promise<string[]> {
 
 async function check(source: Source, target: PrismaClient): Promise<number> {
   const [from, to] = await Promise.all([source.readAll(), readAll(target)]);
-  // Default mode: portrait URLs change (Supabase → R2), so they are checked apart. --local keeps them: compare all fields.
-  const ignore = local ? [] : ["imageUrl", "mjImageUrl"];
+  // Default mode: portrait URLs change (Supabase → R2), so they are checked apart. --local keeps them but drops
+  // sheet owners (accounts are not copied): compare every field except userId.
+  const ignore = local ? LOCAL_IGNORED_FIELDS : ["imageUrl", "mjImageUrl"];
   const messages = TABLES.flatMap((t) => diffRows(t, from[t], to[t], ignore));
   if (!local) messages.push(...(await checkPortraits(from, to)));
   console.log(`Source : ${formatCounts(countRows(from))}`);

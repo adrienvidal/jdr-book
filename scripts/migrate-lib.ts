@@ -32,6 +32,11 @@ export function diffRows(table: string, source: Row[], target: Row[], ignore: st
     const fields = new Set([...Object.keys(row), ...Object.keys(copy)]);
     for (const field of fields) {
       if (ignore.includes(field)) continue;
+      // A column the source does not have (added to the schema since) must keep its default, null, in the target.
+      if (!(field in row)) {
+        if (copy[field] !== null) messages.push(`${table} ${id}.${field} : absent de la source, cible ${show(copy[field])}`);
+        continue;
+      }
       if (!sameValue(row[field], copy[field])) {
         messages.push(`${table} ${id}.${field} : source ${show(row[field])}, cible ${show(copy[field])}`);
       }
@@ -54,4 +59,12 @@ export function assertTargetEmpty(counts: Record<string, number>): void {
 // Supabase is read-only for the whole project: it can never be a copy target, in any mode.
 export function assertTargetNotSupabase(targetUrl: string): void {
   if (new URL(targetUrl).hostname.includes("supabase")) throw new Error("La cible ne peut pas être Supabase");
+}
+
+// Local copy (--local): the user table is not copied, so a sheet attached to a player would break the foreign
+// key. Sheets arrive without owner, and the check ignores this one field.
+export const LOCAL_IGNORED_FIELDS = ["userId"];
+
+export function withoutOwners<T extends Row>(characters: T[]): (T & { userId: null })[] {
+  return characters.map((c) => ({ ...c, userId: null }));
 }

@@ -1,17 +1,27 @@
 import Link from "next/link";
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import { Plus, Shield, UserPlus } from "lucide-react";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { Button } from "@/components/ui/button";
 import { CardLoader } from "@/components/CardLoader";
+import { canCreateCharacter, isMj } from "@/lib/permissions";
+import { getViewer } from "@/lib/viewer";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "La table" };
 
 export default async function Home() {
-  const [characters, campaign] = await Promise.all([listCharacters(), getCampaign()]);
+  const viewer = await getViewer();
+  if (!viewer) redirect("/?login=1");
+  const [all, campaign] = await Promise.all([listCharacters(), getCampaign()]);
+  // The viewer's own sheet first: at the table, it is the one he opens a hundred times
+  const own = all.find((c) => c.id === viewer.characterId);
+  const characters = own ? [own, ...all.filter((c) => c !== own)] : all;
   const empty = characters.length === 0;
+  const mj = isMj(viewer);
+  const canCreate = canCreateCharacter(viewer);
 
   // Le contenu monte en fondu : à l'arrivée depuis la landing, le voile de
   // sortie est du même parchemin que ce fond, si bien que la table se pose
@@ -30,11 +40,13 @@ export default async function Home() {
             Carnet de campagne
           </p>
         </Link>
-        <Button asChild size="lg">
-          <Link href="/character/new">
-            <Plus /> Ajouter un personnage
-          </Link>
-        </Button>
+        {canCreate && (
+          <Button asChild size="lg">
+            <Link href="/character/new">
+              <Plus /> Ajouter un personnage
+            </Link>
+          </Button>
+        )}
       </header>
 
       {empty ? (
@@ -42,13 +54,15 @@ export default async function Home() {
           <UserPlus className="mx-auto mb-3 size-8 text-muted-foreground" />
           <p className="font-cairn text-2xl">Aucun personnage pour l&apos;instant</p>
           <p className="text-muted-foreground text-sm mt-1 mb-5">
-            Créez le premier aventurier de la table.
+            {canCreate ? "Créez le premier aventurier de la table." : "Le meneur de jeu n'a encore créé aucune fiche."}
           </p>
-          <Button asChild>
-            <Link href="/character/new">
-              <Plus /> Créer un personnage
-            </Link>
-          </Button>
+          {canCreate && (
+            <Button asChild>
+              <Link href="/character/new">
+                <Plus /> Créer un personnage
+              </Link>
+            </Button>
+          )}
         </div>
       ) : (
         <section>
@@ -58,7 +72,9 @@ export default async function Home() {
               <Link
                 key={c.id}
                 href={`/character/${c.id}`}
-                className="group relative aspect-[9/16] rounded-lg border border-line bg-[#ddd2b4] overflow-hidden shadow-sm hover:shadow-md hover:border-primary transition-all focus-visible:border-primary"
+                className={`group relative aspect-[9/16] rounded-lg border bg-[#ddd2b4] overflow-hidden shadow-sm hover:shadow-md hover:border-primary transition-all focus-visible:border-primary ${
+                  c === own ? "border-2 border-primary" : "border-line"
+                }`}
               >
                 <Image
                   src={c.imageUrl || "/default-character.webp"}
@@ -73,6 +89,12 @@ export default async function Home() {
                     {c.name || "Sans nom"}
                   </span>
                 </div>
+                {c === own && (
+                  // Top right: the top-left corner belongs to the card loader
+                  <span className="absolute right-2 top-2 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground shadow-sm ring-1 ring-black/10">
+                    Ta fiche
+                  </span>
+                )}
                 <CardLoader />
               </Link>
             ))}
@@ -80,6 +102,7 @@ export default async function Home() {
         </section>
       )}
 
+      {mj && (
       <section className="mt-8 sm:mt-10">
         <SectionHeading moss icon={<Shield className="size-5 text-moss shrink-0" />}>
           Meneur de jeu
@@ -114,6 +137,7 @@ export default async function Home() {
           </Link>
         </div>
       </section>
+      )}
     </main>
   );
 }

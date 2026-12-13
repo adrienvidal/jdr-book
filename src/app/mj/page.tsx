@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft, Shield } from "lucide-react";
 import { listCharacters } from "@/app/actions/characters";
 import { getCampaign } from "@/app/actions/campaign";
 import { listNotes } from "@/app/actions/notes";
+import { listPlayers } from "@/app/actions/players";
 import { uploadMjPortrait } from "@/app/actions/upload";
 import { totalPotions, totalRepas, usedSlots } from "@/lib/inventory";
 import { cn } from "@/lib/utils";
@@ -11,6 +13,9 @@ import { AnimatedPortrait } from "@/components/AnimatedPortrait";
 import { ANIMATED_MJ_PORTRAITS } from "@/lib/animated-portraits";
 import { MjNotes } from "@/components/MjNotes";
 import { MjTitleInput } from "@/components/MjTitleInput";
+import { PlayersPanel } from "@/components/PlayersPanel";
+import { isMj } from "@/lib/permissions";
+import { getViewer } from "@/lib/viewer";
 import { PortraitUpload } from "@/components/PortraitUpload";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,10 +26,15 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "Meneur de jeu" };
 
 export default async function MjPage() {
-  const [characters, notes, campaign] = await Promise.all([
+  const viewer = await getViewer();
+  if (!viewer) redirect("/?login=1");
+  // A player does not learn that this page exists
+  if (!isMj(viewer)) notFound();
+  const [characters, notes, campaign, players] = await Promise.all([
     listCharacters(),
     listNotes(),
     getCampaign(),
+    listPlayers(),
   ]);
 
   const mjAnimatedSrc = ANIMATED_MJ_PORTRAITS[campaign.id];
@@ -233,6 +243,11 @@ export default async function MjPage() {
           </>
         )}
       </section>
+
+        <PlayersPanel
+          players={players}
+          sheets={characters.map((c) => ({ id: c.id, name: c.name, userId: c.userId }))}
+        />
 
         <MjNotes notes={notes} />
       </div>

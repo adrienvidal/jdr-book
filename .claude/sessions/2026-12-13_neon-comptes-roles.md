@@ -1,0 +1,69 @@
+# 2026-12-13 — Passage sur Neon, comptes par joueur et rôles
+
+## Réalisé
+- **Synthèse de la stack** et comparaison avec la stack de référence (skill wnr-init-claude).
+- **Veille sur l'authentification** : NIST 800-63B-4, FIDO (passkeys), outils de JdR (D&D Beyond, Foundry, Owlbear). L'option comptes par e-mail suit la norme des outils de JdR.
+- **Spec** `docs/superpowers/specs/2026-12-13-neon-comptes-roles-design.md` et **plan** `docs/superpowers/plans/2026-12-13-neon-comptes-roles.md`, avec deux repasses utilisateur intégrées.
+- **Code fait sur la branche `dev` (non poussée)**, 22 commits, 114 tests, `tsc` propre, `next build` OK. Chaque tâche relue par un sous-agent, puis une relecture finale de toute la branche et sa vague de corrections.
+  1. Base locale Postgres dans Docker (port 5433). `.env` pointe dessus. Les URL de production sont dans `.env.prod-source` (ignoré par git, jamais chargé par Next).
+  2. Portraits vers Cloudflare R2 (module repris de viloris-studio).
+  3. Script `npm run migrate:neon` : copie Supabase vers Neon, source en lecture seule par construction, cible vide exigée, cible Supabase refusée, contrôle champ par champ. `npm run db:copie-locale` remplit la base locale avec les vraies fiches.
+  7. Tables Better Auth + `User.role` + `Character.userId` (migration additive).
+  8. Connexion par code e-mail (Better Auth emailOTP), inscription fermée, routes inutiles fermées, limite seulement sur les routes du code, `MAIL_CONSOLE` ignoré sur Vercel.
+  9. Droits vérifiés côté serveur dans chaque action (18 actions). Failles de « mass assignment » fermées au passage.
+  10. Invitation + rattachement en un geste, retrait d'accès, script `npm run mj -- <email>`.
+  11. Écran de connexion e-mail puis code, mot de passe commun et `jose` supprimés.
+  12. Lecture seule, « Ta fiche » en premier, `/mj` en 404 pour un joueur, section Joueurs.
+  Corrections finales : erreur d'envoi visible, URL du site avec repli, garde qui refuse les tests sur une base non locale, changement de fiche en une transaction.
+- **Découvert et corrigé** : avant aujourd'hui, `npm test` écrivait dans la base de production.
+- Base locale vérifiée à la fin : Campaign=1 Character=4 Item=45 Note=3, 0 compte.
+- Branche `dev` poussée sur GitHub.
+- **Neon** : connexion faite (`neonctl auth`). Projet `jdr-book` créé dans l'organisation perso (`org-blue-fire-11154492`, projet `odd-pine-98967068`, Francfort, Postgres 18), branches `main` et `dev`. Adresses rangées dans `.env.neon` (ignoré par git). Worktree `.superpowers/lot1` au commit `2ef066f`. Les 5 migrations sont posées sur la branche Neon `dev` (tâche 4, étape 3).
+- **Cloudflare R2** : bucket `jdr-book-portraits` créé (Europe de l'Ouest), adresse publique r2.dev active, clé limitée au bucket collée par Adrien dans `.env.prod-source`.
+- **Tâche 4 faite (répétition)** : copie Supabase vers Neon `dev` réussie. 5 portraits sur R2, Campaign=1 Character=4 Item=45 Note=3, 0 différence. L'app du lot 1, construite sur Neon `dev`, affiche les 4 fiches, la page MJ et les portraits R2 sur téléphone (390 px).
+- **Tâche 5, bascule de production faite** (accord d'Adrien) :
+  1. Neon `main` : 5 migrations, puis copie. Campaign=1 Character=4 Item=45 Note=3, 0 différence.
+  2. Vercel : `DATABASE_URL` et `DIRECT_URL` de Production pointent sur Neon `main`. Preview (`dev`) pointe sur Neon `dev`. Les 5 variables R2 sont ajoutées en Production et en Preview (`dev`). Les valeurs Supabase restent dans `.env.prod-source` et sur la Preview générique.
+  3. `main` avancé jusqu'à `2ef066f` (lot 1 seul) et déployé.
+  4. **Déploiement Lot 1 sur Neon : `dpl_A57YzS4Nm9suJTChfD3t5PfmETny`** (jdr-book-5phfs9q1p). C'est la cible d'Instant Rollback de la tâche 13.
+  5. Dernier déploiement sur Supabase : jdr-book-bigose6fl. Retour arrière si la tâche 5 échoue : remettre les adresses Supabase en Production, puis redéployer.
+  6. Site en ligne (200), 4 portraits servis depuis R2 (200).
+  7. Adrien a vérifié sur téléphone : tout s'affiche. Le contrôle `--check` donne 0 différence avec Supabase. Aucune écriture n'est encore passée par Neon : la première sauvegarde réelle a été confirmée ensuite (voir plus bas).
+
+- **Next.js mis à jour en 16.5.1 sur `dev`** (commit `c73b06c`, non poussé) : `tsc`, 114 tests, `next build` et `next start` OK. L'audit npm ne signale plus de faille sur `next`. React reste en 19.2.4.
+- **Mise à jour reportée en production** (accord d'Adrien) : commit `f7eb78e` sur `main`, préparé dans une copie de travail temporaire à partir du lot 1 seul (40 tests, `tsc`, build, `next start` OK). Vercel a déployé avec succès (jdr-book-qws7n9q71, `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`). Le site répond normalement (accueil 200, pages privées vers la connexion).
+- **Nouvelle cible d'Instant Rollback pour la tâche 13 : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1`** (lot 1 sur Neon, Next 16.5.1). L'ancienne cible `dpl_A57YzS4Nm9suJTChfD3t5PfmETny` reste valable, mais elle tourne en Next 16.2.10, qui a des failles.
+- `main` fusionné dans `dev` (114 tests OK).
+- **Première écriture sur Neon confirmée** : Adrien a vérifié sur téléphone l'affichage (fiches, portraits) et une modification remise ensuite.
+- **Notes et Histoire privées** (décision d'Adrien, sur ma reco) : un joueur ne voit plus les Notes, Passé, Traits, Liens et Présages des autres fiches. Le serveur vide ces champs dans `getCharacter` et `listCharacters`, donc ils n'arrivent pas au navigateur. Le joueur et le MJ les voient toujours. Test ajouté (115 tests), build OK, vérifié dans le navigateur à 390 px avec un joueur de test en base locale (retiré ensuite). Sur `dev`, non poussé.
+- **Blocker SMTP levé** : Adrien a créé le mot de passe d'application Google `cairn-jdr` sur contact@viloris.io et l'a mis dans Vercel. `SMTP_USER` (Config) en Production et Preview, `SMTP_PASS` (Secret) en Production et en Preview. Pas de redéploiement : le lot 1 n'envoie pas d'e-mail. Le code a été collé une fois dans la conversation : conseil donné de le régénérer (à confirmer par Adrien).
+
+## Reste à faire
+Priorités de la prochaine session, dans cet ordre :
+1. **Tâche 13, comptes en production**, quelques jours avant une partie. Le SMTP est prêt dans Vercel. Fusionner `main` dans `dev` avant (règle du plan). **Adresses des comptes (décision d'Adrien)** : pour l'instant, tout passe par contact@viloris.io. Compte MJ = contact@viloris.io ; chaque joueur reçoit une variante `contact+<prénom>@viloris.io` (une adresse = un compte, les variantes arrivent dans la même boîte). Les vraies adresses des joueurs viendront plus tard. Cible de retour arrière : `dpl_7h9UxrqbRp5JRxGPdn9wCoHV9hz1` (Next 16.5.1).
+2. **Tâche 6** : retirer Supabase du code, puis du projet, vers le 13/01 si rien ne cloche.
+
+Autres points :
+- La branche `dev` locale a des commits de session non poussés. Ne pas pousser sans accord : la preview de `dev` pointe sur Neon `dev`, qui n'a pas encore la migration des comptes.
+- Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
+- `/simplify` n'a pas été lancé avant les commits de code.
+- Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
+- Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
+- Report des sessions précédentes : colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`. Limiter les tentatives sur `loginAppAction` devient sans objet avec les comptes. `AUTH_SECRET` sur Vercel est remplacé par `BETTER_AUTH_SECRET` au lot 2.
+- Archivage de `2026-07-19_mvp-cairn-socle-fiches.md` : créer d'abord le backlog `reste-a-faire.md`, puis demander l'accord d'Adrien.
+
+## Blockers
+- Levés aujourd'hui : accès Neon, Cloudflare R2 et Vercel.
+- Levé ensuite : le mot de passe SMTP est dans Vercel. Plus de blocker.
+
+## Décisions
+- Comptes par code e-mail, sur le modèle de viloris-studio (préféré au mot de passe commun + choix du personnage).
+- Pas de code de secours MJ. Expéditeur contact@viloris.io, nom « Carnet Cairn ».
+- Portraits sur Cloudflare R2 plutôt que Vercel Blob (cohérence avec viloris-studio).
+- Le lot 1 part du commit `2ef066f`, jamais de `dev` qui contient le lot 2.
+- Retour arrière du lot 2 : Instant Rollback vers le déploiement Lot 1 (construit sur Neon), jamais plus ancien.
+
+## Leçons de méthode
+- **Une base de test partagée avec la production est un piège silencieux** : les tests créaient et supprimaient des fiches en prod depuis juillet.
+- **Un changement de schéma casse les scripts qui lisent l'ancienne base avec le nouveau client Prisma** : lire la source en SQL brut.
+- **Une relecture par tâche ne voit pas tout** : la relecture finale a trouvé l'erreur d'envoi masquée et les commandes de migration qui auraient visé la base locale.
