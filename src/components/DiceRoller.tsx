@@ -17,7 +17,17 @@ export function openDice(die: Die, bonus = 0) {
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { die, bonus } }));
 }
 
-const signed = (b: number) => (b > 0 ? `+${b}` : b < 0 ? `−${-b}` : "0");
+function signed(b: number): string {
+  if (b > 0) return `+${b}`;
+  if (b < 0) return `−${-b}`;
+  return "0";
+}
+
+/** "d20 : 14 + 2": the raw roll and the bonus, as the MJ reads it aloud. */
+function describe(die: Die, raw: number, bonus: number): string {
+  if (bonus === 0) return `d${die} : ${raw}`;
+  return `d${die} : ${raw} ${bonus > 0 ? "+" : "−"} ${Math.abs(bonus)}`;
+}
 const still = (die: Die, top: number, raw: number) => render3d(die, restM(die, top), { [top]: raw });
 
 /**
@@ -91,7 +101,7 @@ export function DiceRoller() {
     const top2 = neighbor(die, top);
     const spin = () => (Math.random() < 0.5 ? -1 : 1) * (7 + Math.random() * 6);
     const sx = spin(), sy = spin();
-    const detail = `d${die} : ${r}${bonus > 0 ? ` + ${bonus}` : bonus < 0 ? ` − ${-bonus}` : ""}`;
+    const detail = describe(die, r, bonus);
     const t0 = performance.now();
 
     const end = () => {
@@ -129,13 +139,14 @@ export function DiceRoller() {
     raf.current = requestAnimationFrame(tick);
   }
 
-  const crit = !rolling && last && die === 20 && raw === 20;
-  const fumble = !rolling && last && die === 20 && raw === 1;
-  const text = rolling
-    ? "…"
-    : last
-      ? `${crit ? "Vingt naturel ! " : fumble ? "Un naturel… " : ""}${last.detail} → ${last.total}`
-      : "Prêt à lancer";
+  let text = "Prêt à lancer";
+  if (rolling) text = "…";
+  else if (last) {
+    let call = "";
+    if (die === 20 && raw === 20) call = "Vingt naturel ! ";
+    if (die === 20 && raw === 1) call = "Un naturel… ";
+    text = `${call}${last.detail} → ${last.total}`;
+  }
 
   return (
     <>

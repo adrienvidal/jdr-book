@@ -90,13 +90,13 @@ export async function giveBookEntry(entryId: string, characterId: string): Promi
     if (same) {
       const uses = (same.uses ?? 1) + 1;
       await prisma.item.update({ where: { id: same.id }, data: { uses } });
-      done(characterId);
+      refreshPages(characterId);
       return { ok: true, message: `${pj.name} avait déjà « ${same.name} » : quantité passée à ${uses}.` };
     }
     await prisma.item.create({
       data: { characterId, name: entry.name, kind: "potion", slots: 0, uses: 1, description: entry.description },
     });
-    done(characterId);
+    refreshPages(characterId);
     return { ok: true, message: `« ${entry.name} » est dans les potions de ${pj.name}.` };
   }
 
@@ -110,11 +110,12 @@ export async function giveBookEntry(entryId: string, characterId: string): Promi
       description: entry.description,
     },
   });
-  done(characterId);
+  refreshPages(characterId);
   return { ok: true, message: `« ${entry.name} » est dans l'inventaire de ${pj.name}.` };
 }
 
-function done(characterId: string) {
+// The sheet and the MJ page show the new item
+function refreshPages(characterId: string) {
   revalidatePath(`/character/${characterId}`);
   revalidatePath("/mj");
 }
