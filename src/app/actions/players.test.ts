@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/headers", async () => (await import("@/test/viewer-session")).sessionMocks().headers);
+vi.mock("@/lib/better-auth", async () => (await import("@/test/viewer-session")).sessionMocks().betterAuth);
+vi.mock("@/lib/mail", () => ({ sendMail: vi.fn(async () => {}) }));
+
+import { prisma } from "@/lib/prisma";
+import { sendMail } from "@/lib/mail";
+import { cleanUsers, makeUser, signIn } from "@/test/viewer-session";
+import { assignCharacter, invitePlayer, listPlayers, revokePlayer } from "@/app/actions/players";
+
+const DENIED = "Accès refusé";
+const RUN = `p10-${Date.now()}`;
+const mail = (label: string) => `${RUN}-${label}@example.com`;
+const sendMailMock = vi.mocked(sendMail);
+let mj: string;
+let joueur: string;
+let snapshot: { characters: string[]; users: string[] };
+
+async function makeCharacter(name: string): Promise<string> {
+  return (await prisma.character.create({ data: { name } })).id;
+}
+
+beforeAll(async () => {
+  snapshot = {
+    characters: (await prisma.character.findMany({ select: { id: true } })).map((c) => c.id),
+    users: (await prisma.user.findMany({ select: { id: true } })).map((u) => u.id),
+  };
+  mj = await makeUser("mj", "mj");
+  joueur = await makeUser("joueur", "joueur");
+});
+
+beforeEach(() => {
+  signIn(mj);
+  sendMailMock.mockClear();
+  sendMailMock.mockResolvedValue(undefined);
+});
+
+afterAll(async () => {
+  await prisma.character.deleteMany({ where: { id: { notIn: snapshot.characters } } });
+  await prisma.user.deleteMany({ where: { email: { startsWith: RUN } } });
+  await cleanUsers();
+  await prisma.$disconnect();
+});
+
+describe("gestion des joueurs", () => {
+  test("inviter crée un joueur et rattache sa fiche", async () => {
+    const c = await makeCharacter("Inv1");
+    const res = await invitePlayer(`  ${mail("A").toUpperCase()} `, c);
+    expect(res).toEqual({ emailSent: true });
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: mail("a") } });
+    expect(user.role).toBe("joueur");
+    expect(user.emailVerified).toBe(true);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: c } })).userId).toBe(user.id);
+    expect(sendMailMock).toHaveBeenCalledTimes(1);
+    const [to, m] = sendMailMock.mock.calls[0];
+    expect(to).toBe(mail("a"));
+    expect(m.subject).toBe("Tu es invité au Carnet Cairn");
+    expect(m.text).toContain(`/?login=1&email=${encodeURIComponent(mail("a"))}`);
+  });
+
+  test("inviter deux fois la même adresse est refusé", async () => {
+    await invitePlayer(mail("dup"), null);
+    await expect(invitePlayer(`  ${mail("DUP")} `, null)).rejects.toThrow("Adresse déjà invitée");
+  });
+
+  test("on ne rattache pas une fiche qui a déjà un joueur", async () => {
+    const c = await makeCharacter("Inv2");
+    await invitePlayer(mail("b"), c);
+    await expect(invitePlayer(mail("c"), c)).rejects.toThrow("Fiche déjà rattachée");
+    expect(await prisma.user.findUnique({ where: { email: mail("c") } })).toBeNull();
+  });
+
+  test("un e-mail qui échoue garde le joueur", async () => {
+    sendMailMock.mockRejectedValueOnce(new Error("smtp"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await invitePlayer(mail("fail"), null)).toEqual({ emailSent: false });
+    err.mockRestore();
+    expect(await prisma.user.findUnique({ where: { email: mail("fail") } })).not.toBeNull();
+  });
+
+  test("assignCharacter rattache, déplace et détache", async () => {
+    const c1 = await makeCharacter("As1");
+    const c2 = await makeCharacter("As2");
+    await assignCharacter(c1, joueur);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: c1 } })).userId).toBe(joueur);
+    await expect(assignCharacter(c2, joueur)).rejects.toThrow("Ce joueur a déjà une fiche");
+    await assignCharacter(c1, null);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: c1 } })).userId).toBeNull();
+    await assignCharacter(c2, joueur);
+    await expect(assignCharacter(c2, mj)).rejects.toThrow(DENIED);
+    await assignCharacter(c2, null);
+  });
+
+  test("listPlayers ne renvoie que les joueurs, triés", async () => {
+    const c = await makeCharacter("Lst");
+    await assignCharacter(c, joueur);
+    const list = await listPlayers();
+    expect(list.find((p) => p.id === mj)).toBeUndefined();
+    const me = list.find((p) => p.id === joueur);
+    expect(me).toMatchObject({ characterId: c, characterName: "Lst" });
+    const emails = list.map((p) => p.email);
+    expect(emails).toEqual([...emails].sort());
+    await assignCharacter(c, null);
+  });
+
+  test("retirer un joueur garde sa fiche", async () => {
+    const c = await makeCharacter("Rev");
+    await invitePlayer(mail("rev"), c);
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: mail("rev") } });
+    await prisma.session.create({ data: { id: `${RUN}-s`, token: `${RUN}-t`, userId: user.id, expiresAt: new Date(Date.now() + 1e6) } });
+    await revokePlayer(user.id);
+    expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull();
+    expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
+    expect((await prisma.character.findUniqueOrThrow({ where: { id: c } })).userId).toBeNull();
+    await expect(revokePlayer(mj)).rejects.toThrow(DENIED);
+  });
+
+  test("un joueur ne gère pas les joueurs", async () => {
+    signIn(joueur);
+    await expect(listPlayers()).rejects.toThrow(DENIED);
+    await expect(invitePlayer(mail("x"), null)).rejects.toThrow(DENIED);
+    await expect(assignCharacter("x", null)).rejects.toThrow(DENIED);
+    await expect(revokePlayer(mj)).rejects.toThrow(DENIED);
+    expect(sendMailMock).not.toHaveBeenCalled();
+  });
+});

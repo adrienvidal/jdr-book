@@ -8,6 +8,7 @@
     "postinstall": "prisma generate",
     "start": "next start",
     "test": "vitest run",
+    "mj": "tsx scripts/create-mj.ts",
     "migrate:neon": "tsx scripts/migrate-to-neon.ts",
     "db:copie-locale": "tsx scripts/migrate-to-neon.ts --local"
   },
