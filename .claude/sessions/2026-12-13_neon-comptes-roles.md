@@ -50,6 +50,8 @@
 - **Modèles d'e-mails** : canevas de design avec 3 styles (Parchemin, Sobre, Fiche de jeu), chacun pour le code et l'invitation : https://claude.ai/artifact/8jUQBbxAjKrqqkcwUbn216. Variantes ajoutées ensuite : bande du grimoire sur le code, invitation illustrée (grimoire + encart « Ta fiche » avec portrait), invitation avec le personnage à capuche.
 - **Choix d'Adrien : Parchemin avec la capuche.** Codé (commit `91e9d93`) : gabarit Parchemin pour les deux e-mails ; l'invitation ouvre sur le bandeau `public/email/capuche.jpg` (JPG, hébergé sur le site) et montre la fiche donnée (nom + portrait s'il existe). Le code reste sans image. 124 tests, rendu vérifié au navigateur (390 px).
 - **Mis en ligne** : `dev` fusionné dans `main` (`ff5c614`), déployé. Titre « Cairn JDR », bandeau servi (200), barre « Rôle local » absente en production. Code reçu depuis la production : expéditeur « Cairn JDR », objet « … · ton code Cairn JDR ».
+- **Barre « Rôle local » déplacée en bas à droite** (commit `3820511`, `dev` seulement) : en bas à gauche, elle était sous le voile de la fenêtre de connexion et sous le badge Next.js. Vérifiée avec la fenêtre ouverte : clic, choix de Lotus, table ouverte. Sessions locales vidées pour ce test.
+- `AGENTS.md` réécrit par `next dev` (Next 16.5.1), commité tel quel.
 
 ## Reste à faire
 Priorités de la prochaine session, dans cet ordre :
@@ -62,7 +64,7 @@ Autres points :
 - À trancher : le logo « Cairn » et la ligne « Carnet de campagne » sur les pages (gardés tels quels au renommage).
 - Les portraits sont en WebP : ils ne s'affichent pas dans Outlook bureau (Gmail et Apple Mail les montrent). Le nom de la fiche reste lisible.
 - Le worktree `.superpowers/lot1` (commit `2ef066f`) sert encore pour `migrate:neon -- --check`. Le retirer après la tâche 6 (`git worktree remove`).
-- `/simplify` n'a pas été lancé avant les commits de code.
+- `/simplify` n'a pas été lancé avant les commits de code (ni le 12/12, ni aujourd'hui : Next, notes privées, renommage, rôles locaux, e-mails).
 - Petits points différés (non bloquants) : test better-auth parfois lent (> 5 s au premier accès base), pastilles de fatigue en lecture seule qui ont l'air cliquables, débordement de 8 px du bandeau avec les barres de défilement classiques (ancien).
 - Mémoire « APP_PASSWORD reste slip » à retirer après une première soirée de jeu sur les comptes.
 - Report des sessions précédentes : colonnes `*Max` dormantes, lâcher un objet quand la fatigue arrive sans place, réordonner les objets, champ `sorts`. Limiter les tentatives sur `loginAppAction` devient sans objet avec les comptes. `AUTH_SECRET` sur Vercel est remplacé par `BETTER_AUTH_SECRET` au lot 2.
