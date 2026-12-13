@@ -159,7 +159,16 @@ Huit demandes reçues (liste + WhatsApp). Adrien veut **tout cadrer d'abord, cod
 7. **Bestiaire** : démarre vide, le MJ écrit tout. C'est le 4e onglet du livre MJ (fiche : nom, PV, armure, FOR, DEX, VOL, attaques, critique, description).
 8. **PV max** : revient **pour les PV seulement** (revient sur la décision de juillet), repère « 7/9 » sans plafond, réglable par joueur et MJ. Les `pvMax` actuels (Coltar 10, autres 1, valeurs de juillet) seront **effacés** : affichage « PV/? » jusqu'au réglage. Demande sans doute `pvMax` nullable.
 
+### Maquettes et repasses
+- Maquettes des points 2, 4, 5+7, 6 et 8 ajoutées au même canevas (renommé « Cairn JDR · Nouvelles demandes de la table »).
+- Quatre repasses utilisateur faites et appliquées (accord d'Adrien) :
+  1. PV max non réglé : bouton « Mon max = PV actuels » dans la fenêtre des PV.
+  2. État de l'objet remonté juste sous le type.
+  3. Bouton dé sur les trois pages MJ (page MJ, Livre, Combat) ; bonus remis à 0 quand on change de dé ; un clic sur l'attaque d'une créature en combat ouvre le dé déjà choisi.
+  4. Écran « Nouvelle entrée » du livre maquetté (champs selon l'onglet, stats pour une créature).
+  5. Règles : potion donnée en double → quantité +1 ; don refusé si le PJ n'a plus de ligne libre ; combat en cours gardé sur l'ordinateur du MJ (survit au rechargement) ; PV des PJ relus toutes les quelques secondes sur la page Combat ; « Fin du combat » annulable quelques secondes.
+
 ### Reste à faire (cadrage → code)
-1. Maquettes sur canevas pour les points 2, 4, 5+7, 6 et 8 (le MJ joue sur ordinateur : bureau d'abord).
+1. Validation des maquettes par Adrien.
 2. Plan d'implémentation par lots, puis code à la fin. Ordre pressenti : lot A (points 1, 2, 8), lot B (dés), lot C (livre MJ + bestiaire), lot D (ordre de tour).
 3. Point 3 (potions/rations) : attendre une demande précise de la table.
